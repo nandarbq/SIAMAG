@@ -1,9 +1,9 @@
 <div class="space-y-6">
     <section class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-            <p class="page-eyebrow">Aktivitas Harian</p>
+            <p class="page-eyebrow">Aktivitas Mingguan</p>
             <h1 class="page-title">Logbook Magang</h1>
-            <p class="page-subtitle">Catat pekerjaan harian Anda agar laporan akhir magang lebih mudah disusun.</p>
+            <p class="page-subtitle">Catat aktivitas magang minimal sekali per pekan agar laporan akhir lebih mudah disusun.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
             @if ($exportOpen)
@@ -33,27 +33,25 @@
     @endif
 
     @php
-        $todayLabels = [
+        $weekLabels = [
             'no_profile' => 'Profil belum ada',
             'not_started' => 'Belum mulai',
             'outside' => 'Di luar periode',
-            'holiday' => 'Hari libur',
-            'not_attended' => 'Belum absen',
-            'excused' => 'Izin/Sakit',
+            'not_required' => 'Belum perlu',
             'filled' => 'Sudah diisi',
             'missing' => 'Belum diisi',
         ];
-        $todayTone = match ($progress['today_status']) {
+        $weekTone = match ($progress['week_status']) {
             'filled' => 'emerald',
             'missing' => 'rose',
-            'not_attended' => 'amber',
+            'not_required' => 'amber',
             default => 'slate',
         };
         $stats = [
             [
                 'label' => 'Progres Logbook',
                 'value' => $progress['percentage'] === null ? '—' : $progress['percentage'].'%',
-                'note' => $progress['expected'] > 0 ? $progress['filled'].' dari '.$progress['expected'].' hari kerja' : 'Belum ada hari kerja berjalan',
+                'note' => $progress['expected'] > 0 ? $progress['filled'].' dari '.$progress['expected'].' pekan' : 'Belum ada pekan berjalan',
                 'icon' => 'chart',
                 'tone' => 'brand',
             ],
@@ -67,16 +65,16 @@
             [
                 'label' => 'Belum Diisi',
                 'value' => $progress['missing'],
-                'note' => $progress['missing'] > 0 ? 'Perlu dilengkapi' : 'Semua sudah terisi',
+                'note' => $progress['missing'] > 0 ? 'Pekan perlu dilengkapi' : 'Semua pekan terisi',
                 'icon' => 'alert',
                 'tone' => $progress['missing'] > 0 ? 'rose' : 'emerald',
             ],
             [
-                'label' => 'Hari Ini',
-                'value' => $todayLabels[$progress['today_status']] ?? '-',
+                'label' => 'Pekan Ini',
+                'value' => $weekLabels[$progress['week_status']] ?? '-',
                 'note' => now()->translatedFormat('l, d M Y'),
                 'icon' => 'calendar',
-                'tone' => $todayTone,
+                'tone' => $weekTone,
             ],
         ];
         $tones = [
@@ -109,23 +107,23 @@
             <div class="flex items-start gap-3">
                 <x-icon name="alert" class="mt-0.5 h-5 w-5 shrink-0" />
                 <div class="min-w-0 flex-1">
-                    <p class="font-semibold">Ada {{ $progress['missing'] }} hari kerja yang belum diisi logbook.</p>
-                    @if ($progress['today_status'] === 'outside')
-                        <p class="mt-0.5 text-xs">Periode magang telah berakhir. Logbook yang terlewat tidak dapat ditambahkan lagi.</p>
+                    <p class="font-semibold">Ada {{ $progress['missing'] }} pekan yang belum diisi logbook.</p>
+                    @if ($progress['week_status'] === 'outside')
+                        <p class="mt-0.5 text-xs">Periode magang telah berakhir. Logbook pekan yang terlewat tidak dapat ditambahkan lagi.</p>
                     @else
                         <p class="mt-0.5 text-xs">Lengkapi sekarang agar laporan akhir magang Anda tidak terhambat.</p>
                         @if ($exportOpen)
-                            <p class="mt-1 text-xs font-medium">Anda tetap dapat mengunduh logbook, tetapi lengkapi hari terlewat agar laporan lebih utuh.</p>
+                            <p class="mt-1 text-xs font-medium">Anda tetap dapat mengunduh logbook, tetapi lengkapi pekan terlewat agar laporan lebih utuh.</p>
                         @endif
                         <div class="mt-3 flex flex-wrap gap-2">
-                            @foreach (array_slice($progress['missing_dates'], 0, 8) as $missingDate)
-                                <button type="button" wire:click="openCreateForDate('{{ $missingDate }}')" class="btn-secondary btn-sm">
+                            @foreach (array_slice($progress['missing_weeks'], 0, 8) as $missingWeek)
+                                <button type="button" wire:click="openCreateForWeek({{ $missingWeek['number'] }})" class="btn-secondary btn-sm">
                                     <x-icon name="plus" class="h-3.5 w-3.5" />
-                                    {{ \Carbon\Carbon::parse($missingDate)->translatedFormat('d M') }}
+                                    {{ $missingWeek['label'] }}
                                 </button>
                             @endforeach
-                            @if (count($progress['missing_dates']) > 8)
-                                <span class="self-center text-xs font-medium text-amber-700">+{{ count($progress['missing_dates']) - 8 }} tanggal lainnya</span>
+                            @if (count($progress['missing_weeks']) > 8)
+                                <span class="self-center text-xs font-medium text-amber-700">+{{ count($progress['missing_weeks']) - 8 }} pekan lainnya</span>
                             @endif
                         </div>
                     @endif
@@ -134,20 +132,20 @@
         </div>
     @endif
 
-    @if ($progress['today_status'] === 'missing')
+    @if ($progress['week_status'] === 'missing')
         <div class="flex flex-col gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800 sm:flex-row sm:items-center">
             <div class="flex flex-1 items-start gap-3">
                 <x-icon name="alert" class="mt-0.5 h-5 w-5 shrink-0" />
-                <p>Logbook hari ini belum diisi. Luangkan waktu sejenak untuk mencatat aktivitas Anda.</p>
+                <p>Logbook pekan ini belum diisi. Luangkan waktu sejenak untuk mencatat aktivitas Anda.</p>
             </div>
-            <button type="button" wire:click="openCreateForDate('{{ now()->toDateString() }}')" class="btn-secondary btn-sm self-start sm:self-auto">
-                Isi hari ini
+            <button type="button" wire:click="openCreate" class="btn-secondary btn-sm self-start sm:self-auto">
+                Isi pekan ini
             </button>
         </div>
-    @elseif ($progress['today_status'] === 'not_attended')
+    @elseif ($progress['week_status'] === 'not_required')
         <div class="flex items-start gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-700">
             <x-icon name="clock" class="mt-0.5 h-5 w-5 shrink-0" />
-            <p>Absen masuk dulu, lalu isi logbook hari ini.</p>
+            <p>Belum ada absen masuk pada pekan ini. Absen dulu, lalu isi logbook.</p>
         </div>
     @endif
 
@@ -168,19 +166,10 @@
         <div class="divide-y divide-slate-100 sm:hidden">
             @forelse ($logbooks as $logbook)
                 <div class="space-y-3 p-4">
-                    <div class="flex items-start justify-between gap-3">
-                        <div class="min-w-0">
-                            <p class="text-sm font-semibold text-slate-800">{{ $logbook->date?->translatedFormat('d M Y') }}</p>
-                            <p class="mt-0.5 text-xs text-slate-400">{{ $logbook->date?->translatedFormat('l') }}</p>
-                        </div>
-                        @if ($logbook->start_time && $logbook->end_time)
-                            <span class="badge-slate badge-compact shrink-0">{{ $logbook->duration }}</span>
-                        @endif
+                    <div>
+                        <p class="text-sm font-semibold text-slate-800">{{ $logbook->date?->translatedFormat('d M Y') }}</p>
+                        <p class="mt-0.5 text-xs text-slate-400">{{ $logbook->date?->translatedFormat('l') }}</p>
                     </div>
-
-                    @if ($logbook->start_time && $logbook->end_time)
-                        <p class="text-xs font-medium text-slate-600">{{ substr($logbook->start_time, 0, 5) }} — {{ substr($logbook->end_time, 0, 5) }}</p>
-                    @endif
 
                     <div>
                         <p class="text-sm font-semibold text-slate-800">{{ $logbook->activity }}</p>
@@ -190,7 +179,7 @@
                         @if ($logbook->attachment_path)
                             <a href="{{ route('logbook.photo', $logbook) }}" target="_blank" class="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-brand-600 hover:text-brand-700">
                                 <x-icon name="camera" class="h-3.5 w-3.5" />
-                                Foto kegiatan
+                                Lihat dokumentasi
                             </a>
                         @endif
                     </div>
@@ -226,7 +215,7 @@
                         <x-icon name="book" class="h-6 w-6" />
                     </span>
                     <p class="mt-3 text-sm font-semibold text-slate-700">Belum ada logbook</p>
-                    <p class="mt-1 text-xs text-slate-500">Mulai catat aktivitas magang Anda hari ini.</p>
+                    <p class="mt-1 text-xs text-slate-500">Mulai catat aktivitas magang Anda pekan ini.</p>
                 </div>
             @endforelse
         </div>
@@ -237,7 +226,6 @@
                     <tr class="border-b border-slate-100 bg-slate-50/80">
                         <th class="table-th">Tanggal</th>
                         <th class="table-th">Aktivitas</th>
-                        <th class="table-th">Durasi</th>
                         <th class="table-th text-right">Aksi</th>
                     </tr>
                 </thead>
@@ -256,16 +244,8 @@
                                 @if ($logbook->attachment_path)
                                     <a href="{{ route('logbook.photo', $logbook) }}" target="_blank" class="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-brand-600 hover:text-brand-700">
                                         <x-icon name="camera" class="h-3.5 w-3.5" />
-                                        Foto kegiatan
+                                        Lihat dokumentasi
                                     </a>
-                                @endif
-                            </td>
-                            <td class="table-td whitespace-nowrap text-xs text-slate-500">
-                                @if ($logbook->start_time && $logbook->end_time)
-                                    <p>{{ substr($logbook->start_time, 0, 5) }} — {{ substr($logbook->end_time, 0, 5) }}</p>
-                                    <p class="mt-0.5 font-medium text-slate-600">{{ $logbook->duration }}</p>
-                                @else
-                                    —
                                 @endif
                             </td>
                             <td class="table-td">
@@ -296,12 +276,12 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="4" class="px-5 py-16 text-center">
+                            <td colspan="3" class="px-5 py-16 text-center">
                                 <span class="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-400">
                                     <x-icon name="book" class="h-6 w-6" />
                                 </span>
                                 <p class="mt-3 text-sm font-semibold text-slate-700">Belum ada logbook</p>
-                                <p class="mt-1 text-xs text-slate-500">Mulai catat aktivitas magang Anda hari ini.</p>
+                                <p class="mt-1 text-xs text-slate-500">Mulai catat aktivitas magang Anda pekan ini.</p>
                             </td>
                         </tr>
                     @endforelse
@@ -323,7 +303,9 @@
                     <div class="flex items-center justify-between border-b border-slate-100 px-6 py-5">
                         <div>
                             <h2 class="text-lg font-bold text-slate-900">{{ $logbookId ? 'Ubah Logbook' : 'Tulis Logbook' }}</h2>
-                            <p class="mt-0.5 text-xs text-slate-500">Lengkapi aktivitas yang Anda kerjakan.</p>
+                            <p class="mt-0.5 text-xs text-slate-500">
+                                {{ $logbookId ? 'Ubah logbook' : 'Logbook baru' }} untuk {{ \Carbon\Carbon::parse($date)->translatedFormat('l, d F Y') }}
+                            </p>
                         </div>
                         <button type="button" wire:click="closeModal" class="btn-ghost btn-sm" title="Tutup">
                             <x-icon name="x" class="h-5 w-5" />
@@ -331,85 +313,23 @@
                     </div>
 
                     <form wire:submit="save" class="space-y-5 p-6">
-                        <div class="grid gap-4 sm:grid-cols-3">
-                            <div class="sm:col-span-1">
-                                <label class="form-label">Tanggal</label>
-                                <input type="date" wire:model="date" max="{{ now()->toDateString() }}" class="input">
-                                @error('date') <p class="form-error">{{ $message }}</p> @enderror
-                            </div>
-                            <div>
-                                <label class="form-label">Jam Mulai</label>
-                                <input type="time" wire:model="startTime" class="input">
-                                @error('startTime') <p class="form-error">{{ $message }}</p> @enderror
-                            </div>
-                            <div>
-                                <label class="form-label">Jam Selesai</label>
-                                <input type="time" wire:model="endTime" class="input">
-                                @error('endTime') <p class="form-error">{{ $message }}</p> @enderror
-                            </div>
-                        </div>
-
                         <div>
-                            <label class="form-label">Aktivitas Utama</label>
+                            <label class="form-label">Kegiatan</label>
                             <input type="text" wire:model="activity" placeholder="Contoh: Analisis data curah hujan harian" class="input">
                             @error('activity') <p class="form-error">{{ $message }}</p> @enderror
                         </div>
 
                         <div>
-                            <label class="form-label">Uraian Pekerjaan</label>
+                            <label class="form-label">Uraian Kegiatan</label>
                             <textarea wire:model="description" rows="3" placeholder="Jelaskan langkah kerja, data yang digunakan, dan proses yang dilakukan..." class="input resize-none"></textarea>
                             @error('description') <p class="form-error">{{ $message }}</p> @enderror
                         </div>
 
-                        <div class="grid gap-4 sm:grid-cols-2">
-                            <div>
-                                <label class="form-label">Hasil</label>
-                                <textarea wire:model="result" rows="3" placeholder="Hasil atau output dari pekerjaan..." class="input resize-none"></textarea>
-                                @error('result') <p class="form-error">{{ $message }}</p> @enderror
-                            </div>
-                            <div>
-                                <label class="form-label">Kendala</label>
-                                <textarea wire:model="obstacle" rows="3" placeholder="Kendala yang dihadapi (opsional)..." class="input resize-none"></textarea>
-                                @error('obstacle') <p class="form-error">{{ $message }}</p> @enderror
-                            </div>
-                        </div>
-
-                        <div>
-                            <label class="form-label">Foto Kegiatan <span class="font-normal text-slate-400">(opsional)</span></label>
-                            <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
-                                @if ($existingPhoto && ! $photoRemoved && $logbookId)
-                                    <a href="{{ route('logbook.photo', $logbookId) }}" target="_blank" class="block shrink-0">
-                                        <img src="{{ route('logbook.photo', $logbookId) }}" alt="Foto kegiatan" class="h-16 w-16 rounded-xl object-cover ring-1 ring-slate-200">
-                                    </a>
-                                @endif
-                                <label for="logbook-photo" class="flex flex-1 cursor-pointer items-center gap-3 rounded-xl border border-dashed border-slate-200 bg-slate-50 px-4 py-3 transition hover:border-brand-300 hover:bg-brand-50/40">
-                                    <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white text-brand-600 shadow-sm ring-1 ring-slate-200">
-                                        <x-icon name="camera" class="h-4 w-4" />
-                                    </span>
-                                    <span class="min-w-0 flex-1 text-xs">
-                                        @if ($photo)
-                                            <span class="block truncate font-semibold text-slate-700">{{ $photo->getClientOriginalName() }}</span>
-                                            <span class="text-slate-400">Klik untuk mengganti foto</span>
-                                        @elseif ($existingPhoto && ! $photoRemoved)
-                                            <span class="block font-semibold text-slate-700">Foto kegiatan sudah tersimpan</span>
-                                            <span class="text-slate-400">Klik untuk mengganti foto</span>
-                                        @else
-                                            <span class="block font-semibold text-slate-700">Unggah foto kegiatan</span>
-                                            <span class="text-slate-400">JPG, PNG, atau WEBP maksimal 4 MB</span>
-                                        @endif
-                                    </span>
-                                    <span wire:loading wire:target="photo" class="h-4 w-4 animate-spin rounded-full border-2 border-brand-200 border-t-brand-600"></span>
-                                    <input id="logbook-photo" type="file" accept=".jpg,.jpeg,.png,.webp" wire:model="photo" class="sr-only">
-                                </label>
-                                @if ($existingPhoto && ! $photoRemoved)
-                                    <button type="button" wire:click="removePhoto" class="btn-ghost btn-sm text-rose-600 hover:bg-rose-50">Hapus</button>
-                                @elseif ($photoRemoved)
-                                    <button type="button" wire:click="undoRemovePhoto" class="btn-ghost btn-sm">Urungkan</button>
-                                @endif
-                            </div>
-                            @if ($photoRemoved)
-                                <p class="mt-1 text-xs font-medium text-rose-600">Foto akan dihapus saat logbook disimpan.</p>
-                            @endif
+                        <div wire:key="logbook-documentation-{{ $logbookId ?? 'new' }}">
+                            <x-documentation-picker
+                                input-name="photo"
+                                :existing-url="$existingPhoto && $logbookId ? route('logbook.photo', $logbookId) : null"
+                            />
                             @error('photo') <p class="form-error">{{ $message }}</p> @enderror
                         </div>
 

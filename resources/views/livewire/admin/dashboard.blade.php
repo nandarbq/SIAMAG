@@ -1,57 +1,145 @@
 <div class="space-y-6">
-    <section class="relative overflow-hidden rounded-3xl bg-slate-900 p-6 text-white shadow-card sm:p-8">
-        <div class="absolute -right-20 -top-24 h-64 w-64 rounded-full bg-brand-500/30 blur-3xl"></div>
-        <div class="absolute -bottom-28 left-1/3 h-64 w-64 rounded-full bg-accent-500/20 blur-3xl"></div>
-        <div class="relative flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
-            <div>
-                <p class="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-accent-300">
-                    <x-icon name="sparkles" class="h-4 w-4" />
-                    Ringkasan Operasional
-                </p>
-                <h1 class="mt-3 text-2xl font-bold tracking-tight sm:text-3xl">Selamat datang, {{ auth()->user()->name }}.</h1>
-                <p class="mt-2 max-w-2xl text-sm leading-relaxed text-slate-300">
-                    Pantau kehadiran, monitoring logbook, dan kelola data mahasiswa magang BMKG Banyuwangi dalam satu tampilan.
-                </p>
+    <section x-data="{ open: false }" class="relative overflow-hidden rounded-3xl bg-brand-950 shadow-card">
+        <x-banyuwangi-ornament variant="gajah-oling" class="pointer-events-none absolute inset-0 h-full w-full select-none opacity-[0.08]" />
+        <x-banyuwangi-ornament variant="gandrung" class="pointer-events-none absolute -right-8 bottom-0 hidden h-[26rem] w-auto select-none opacity-[0.12] lg:block" />
+
+        <div class="relative p-6 sm:p-8">
+            <div class="flex flex-wrap items-start justify-between gap-4">
+                <div class="min-w-0 max-w-2xl">
+                    <p class="text-[10px] font-bold uppercase tracking-[0.2em] text-brand-300">Pusat kendali · Portal Admin Magang</p>
+                    <h1 class="mt-3 text-2xl font-bold tracking-tight text-white sm:text-3xl">
+                        {{ $greeting }}, {{ auth()->user()->name }}.
+                    </h1>
+                    <p class="mt-2 text-sm leading-relaxed text-slate-300">
+                        Kelola data magang, pantau kehadiran, dan tinjau laporan
+                        <span class="font-semibold text-white">{{ $officeName }}</span> dari satu tempat.
+                    </p>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-xs font-medium text-white ring-1 ring-inset ring-white/15">
+                        <x-icon name="building" class="h-3.5 w-3.5" />
+                        {{ $officeName }}
+                    </span>
+                    <span class="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-xs font-medium text-white ring-1 ring-inset ring-white/15">
+                        <x-icon name="calendar" class="h-3.5 w-3.5" />
+                        {{ now()->translatedFormat('l, d F Y') }}
+                    </span>
+                    @if (! $isWorkday)
+                        <span class="badge-blue">{{ $nonWorkingLabel ?? 'Hari libur' }}</span>
+                    @else
+                        <span class="badge-green">Hari kerja · {{ $workStart }} — {{ $workEnd }} WIB</span>
+                    @endif
+                </div>
             </div>
-            <div class="flex flex-wrap gap-2">
-                <a href="{{ route('admin.students.create') }}" class="btn bg-white text-slate-900 hover:bg-slate-100">
-                    <x-icon name="plus" class="h-4 w-4" />
-                    Tambah Mahasiswa
-                </a>
-                <a href="{{ route('admin.reports') }}" class="btn glass text-white hover:bg-white/20">
-                    <x-icon name="chart" class="h-4 w-4" />
-                    Lihat Laporan
-                </a>
+
+            @php
+                $quickActions = [
+                    ['label' => 'Tambah Mahasiswa', 'hint' => 'Daftarkan mahasiswa baru', 'icon' => 'plus', 'route' => route('admin.students.create')],
+                    ['label' => 'Kelola Kelompok', 'hint' => 'Atur kelompok & pembimbing', 'icon' => 'users', 'route' => route('admin.groups')],
+                    ['label' => 'Pantau Absensi', 'hint' => 'Cek kehadiran hari ini', 'icon' => 'camera', 'route' => route('admin.attendances')],
+                    ['label' => 'Lihat Laporan', 'hint' => 'Rekap & ekspor data', 'icon' => 'chart', 'route' => route('admin.reports')],
+                ];
+            @endphp
+
+            <div class="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                @foreach ($quickActions as $action)
+                    <a href="{{ $action['route'] }}" class="group flex items-center gap-3 rounded-2xl bg-white/5 p-4 ring-1 ring-inset ring-white/10 transition hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/50">
+                        <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/10 text-brand-200 ring-1 ring-inset ring-white/15">
+                            <x-icon :name="$action['icon']" class="h-5 w-5" />
+                        </span>
+                        <span class="min-w-0 flex-1">
+                            <span class="block truncate text-sm font-semibold text-white">{{ $action['label'] }}</span>
+                            <span class="mt-0.5 block truncate text-[11px] text-slate-400">{{ $action['hint'] }}</span>
+                        </span>
+                        <x-icon name="arrow-right" class="h-4 w-4 shrink-0 text-slate-500 transition group-hover:translate-x-0.5 group-hover:text-white" />
+                    </a>
+                @endforeach
             </div>
+
+            @if ($announcements->isNotEmpty())
+                @php
+                    $latestAnnouncement = $announcements->first();
+                    $isLatestNew = $latestAnnouncement->published_at?->gte(now()->subDays(7)) ?? false;
+                @endphp
+
+                <div class="mt-6 rounded-2xl bg-white/5 p-4 ring-1 ring-inset ring-white/10">
+                    <div class="flex flex-wrap items-start justify-between gap-3">
+                        <div class="flex min-w-0 items-start gap-3">
+                            <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/10 text-accent-300 ring-1 ring-inset ring-white/15">
+                                <x-icon name="megaphone" class="h-4 w-4" />
+                            </span>
+                            <div class="min-w-0">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <p class="text-[10px] font-bold uppercase tracking-[0.2em] text-brand-200">Pengumuman terbaru</p>
+                                    @if ($isLatestNew)
+                                        <span class="badge-amber badge-compact">Terbaru</span>
+                                    @endif
+                                    <span class="text-[11px] text-slate-400">{{ $latestAnnouncement->published_at?->translatedFormat('d F Y') }}</span>
+                                </div>
+                                <p class="mt-1 text-sm font-semibold text-white">{{ $latestAnnouncement->title }}</p>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-2">
+                            @if ($announcements->count() > 1)
+                                <button
+                                    type="button"
+                                    @click="open = !open"
+                                    :aria-expanded="open"
+                                    class="inline-flex items-center justify-center gap-2 rounded-xl bg-white/10 px-3 py-2 text-xs font-semibold text-white ring-1 ring-inset ring-white/15 transition hover:bg-white/15 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+                                >
+                                    <span x-text="open ? 'Tutup' : 'Lihat lainnya'"></span>
+                                    <span class="rounded-full bg-white/10 px-1.5 py-0.5 text-[10px] font-bold text-slate-300">{{ $announcements->count() }}</span>
+                                    <x-icon name="chevron-down" class="h-3.5 w-3.5 transition-transform" x-bind:class="open ? 'rotate-180' : ''" />
+                                </button>
+                            @endif
+                            <a href="{{ route('admin.announcements') }}" class="rounded-xl bg-white px-3 py-2 text-xs font-semibold text-slate-900 transition hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60">
+                                Kelola
+                            </a>
+                        </div>
+                    </div>
+
+                    <p class="mt-2 line-clamp-2 text-xs leading-relaxed text-slate-300">{{ $latestAnnouncement->body }}</p>
+
+                    @if ($announcements->count() > 1)
+                        <div x-cloak x-show="open" x-transition class="mt-3 divide-y divide-white/10 border-t border-white/10">
+                            @foreach ($announcements->skip(1) as $announcement)
+                                <div wire:key="announcement-{{ $announcement->id }}" class="py-3">
+                                    <div class="flex flex-wrap items-center justify-between gap-2">
+                                        <p class="text-sm font-semibold text-white">{{ $announcement->title }}</p>
+                                        <span class="text-[11px] text-slate-400">{{ $announcement->published_at?->translatedFormat('d M Y') }}</span>
+                                    </div>
+                                    <p class="mt-1 line-clamp-2 text-xs leading-relaxed text-slate-400">{{ $announcement->body }}</p>
+                                </div>
+                            @endforeach
+                        </div>
+                    @endif
+                </div>
+            @endif
         </div>
     </section>
 
     <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         @php
             $stats = [
-                ['label' => 'Mahasiswa Aktif', 'value' => $totalStudents, 'icon' => 'users', 'tone' => 'brand', 'hint' => 'Terdaftar di sistem'],
-                ['label' => 'Hadir Hari Ini', 'value' => $present, 'icon' => 'check-circle', 'tone' => 'emerald', 'hint' => $late.' terlambat'],
-                ['label' => 'Izin / Sakit', 'value' => $permit, 'icon' => 'calendar', 'tone' => 'amber', 'hint' => 'Hari ini'],
-                ['label' => 'Belum Absen', 'value' => $alpha, 'icon' => 'clock', 'tone' => 'rose', 'hint' => 'Perlu ditindaklanjuti'],
-            ];
-            $tones = [
-                'brand' => 'bg-brand-50 text-brand-600',
-                'emerald' => 'bg-emerald-50 text-emerald-600',
-                'amber' => 'bg-amber-50 text-amber-600',
-                'rose' => 'bg-rose-50 text-rose-600',
+                ['label' => 'Mahasiswa Aktif', 'value' => $totalStudents, 'icon' => 'users', 'tone' => 'bg-brand-50 text-brand-600', 'hint' => 'Terdaftar di sistem'],
+                ['label' => 'Hadir Hari Ini', 'value' => $present, 'icon' => 'check-circle', 'tone' => 'bg-emerald-50 text-emerald-600', 'hint' => $late.' terlambat'],
+                ['label' => 'Izin / Sakit', 'value' => $permit, 'icon' => 'calendar', 'tone' => 'bg-amber-50 text-amber-600', 'hint' => 'Hari ini'],
+                ['label' => 'Belum Absen', 'value' => $alpha, 'icon' => 'clock', 'tone' => 'bg-rose-50 text-rose-600', 'hint' => 'Perlu ditindaklanjuti'],
             ];
         @endphp
 
         @foreach ($stats as $stat)
             <div class="card card-body animate-fade-up">
-                <div class="flex items-start justify-between gap-4">
+                <div class="flex items-center justify-between gap-3">
                     <div>
                         <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">{{ $stat['label'] }}</p>
-                        <p class="mt-3 text-3xl font-bold tracking-tight text-slate-900">{{ number_format($stat['value']) }}</p>
+                        <p class="mt-2 text-2xl font-bold tracking-tight text-slate-900">{{ number_format($stat['value']) }}</p>
                         <p class="mt-1 text-xs text-slate-400">{{ $stat['hint'] }}</p>
                     </div>
-                    <span class="stat-icon {{ $tones[$stat['tone']] }}">
-                        <x-icon :name="$stat['icon']" class="h-5 w-5" />
+                    <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg {{ $stat['tone'] }}">
+                        <x-icon :name="$stat['icon']" class="h-4 w-4" />
                     </span>
                 </div>
             </div>
@@ -108,68 +196,45 @@
             </div>
         </div>
 
-        <div class="space-y-6">
-            <div class="card">
-                <div class="card-header">
-                    <div>
-                        <h2 class="text-base font-bold text-slate-900">Monitoring</h2>
-                        <p class="mt-0.5 text-xs text-slate-500">Izin, sakit, dan kehadiran hari ini</p>
-                    </div>
-                    <span class="badge-amber">{{ $permit }} item</span>
+        <div class="card self-start">
+            <div class="card-header">
+                <div>
+                    <h2 class="text-base font-bold text-slate-900">Monitoring</h2>
+                    <p class="mt-0.5 text-xs text-slate-500">Izin, sakit, dan kehadiran hari ini</p>
                 </div>
-                <div class="divide-y divide-slate-100">
-                    <a href="{{ route('admin.leaves') }}" class="flex items-center gap-3 px-5 py-4 transition hover:bg-slate-50">
-                        <span class="stat-icon bg-brand-50 text-brand-600">
-                            <x-icon name="calendar" class="h-5 w-5" />
-                        </span>
-                        <div class="min-w-0 flex-1">
-                            <p class="text-sm font-semibold text-slate-800">Izin & Sakit Hari Ini</p>
-                            <p class="text-xs text-slate-500">{{ $permit }} mahasiswa tercatat izin atau sakit</p>
-                        </div>
-                        <x-icon name="chevron-down" class="h-4 w-4 -rotate-90 text-slate-400" />
-                    </a>
-                    <a href="{{ route('admin.leaves') }}" class="flex items-center gap-3 px-5 py-4 transition hover:bg-slate-50">
-                        <span class="stat-icon bg-amber-50 text-amber-600">
-                            <x-icon name="clock" class="h-5 w-5" />
-                        </span>
-                        <div class="min-w-0 flex-1">
-                            <p class="text-sm font-semibold text-slate-800">Sakit Berlangsung</p>
-                            <p class="text-xs text-slate-500">{{ $ongoingSick }} pengajuan sakit belum ditutup</p>
-                        </div>
-                        <x-icon name="chevron-down" class="h-4 w-4 -rotate-90 text-slate-400" />
-                    </a>
-                    <a href="{{ route('admin.attendances') }}" class="flex items-center gap-3 px-5 py-4 transition hover:bg-slate-50">
-                        <span class="stat-icon bg-rose-50 text-rose-600">
-                            <x-icon name="clock" class="h-5 w-5" />
-                        </span>
-                        <div class="min-w-0 flex-1">
-                            <p class="text-sm font-semibold text-slate-800">Belum Absen</p>
-                            <p class="text-xs text-slate-500">{{ $alpha }} mahasiswa belum tercatat hari ini</p>
-                        </div>
-                        <x-icon name="chevron-down" class="h-4 w-4 -rotate-90 text-slate-400" />
-                    </a>
-                </div>
+                <span class="badge-amber">{{ $permit }} item</span>
             </div>
-
-            <div class="card">
-                <div class="card-header">
-                    <div>
-                        <h2 class="text-base font-bold text-slate-900">Pengumuman</h2>
-                        <p class="mt-0.5 text-xs text-slate-500">Informasi terbaru</p>
+            <div class="divide-y divide-slate-100">
+                <a href="{{ route('admin.leaves') }}" class="flex items-center gap-3 px-5 py-4 transition hover:bg-slate-50">
+                    <span class="stat-icon bg-brand-50 text-brand-600">
+                        <x-icon name="calendar" class="h-5 w-5" />
+                    </span>
+                    <div class="min-w-0 flex-1">
+                        <p class="text-sm font-semibold text-slate-800">Izin & Sakit Hari Ini</p>
+                        <p class="text-xs text-slate-500">{{ $permit }} mahasiswa tercatat izin atau sakit</p>
                     </div>
-                    <a href="{{ route('admin.announcements') }}" class="text-xs font-semibold text-brand-600 hover:text-brand-700">Kelola</a>
-                </div>
-                <div class="divide-y divide-slate-100">
-                    @forelse ($announcements as $announcement)
-                        <div class="px-5 py-4">
-                            <p class="text-sm font-semibold text-slate-800">{{ $announcement->title }}</p>
-                            <p class="mt-1 line-clamp-2 text-xs leading-relaxed text-slate-500">{{ $announcement->body }}</p>
-                            <p class="mt-2 text-[11px] text-slate-400">{{ $announcement->published_at?->translatedFormat('d M Y') }}</p>
-                        </div>
-                    @empty
-                        <p class="empty-state">Belum ada pengumuman.</p>
-                    @endforelse
-                </div>
+                    <x-icon name="chevron-down" class="h-4 w-4 -rotate-90 text-slate-400" />
+                </a>
+                <a href="{{ route('admin.leaves') }}" class="flex items-center gap-3 px-5 py-4 transition hover:bg-slate-50">
+                    <span class="stat-icon bg-amber-50 text-amber-600">
+                        <x-icon name="clock" class="h-5 w-5" />
+                    </span>
+                    <div class="min-w-0 flex-1">
+                        <p class="text-sm font-semibold text-slate-800">Sakit Berlangsung</p>
+                        <p class="text-xs text-slate-500">{{ $ongoingSick }} pengajuan sakit belum ditutup</p>
+                    </div>
+                    <x-icon name="chevron-down" class="h-4 w-4 -rotate-90 text-slate-400" />
+                </a>
+                <a href="{{ route('admin.attendances') }}" class="flex items-center gap-3 px-5 py-4 transition hover:bg-slate-50">
+                    <span class="stat-icon bg-rose-50 text-rose-600">
+                        <x-icon name="clock" class="h-5 w-5" />
+                    </span>
+                    <div class="min-w-0 flex-1">
+                        <p class="text-sm font-semibold text-slate-800">Belum Absen</p>
+                        <p class="text-xs text-slate-500">{{ $alpha }} mahasiswa belum tercatat hari ini</p>
+                    </div>
+                    <x-icon name="chevron-down" class="h-4 w-4 -rotate-90 text-slate-400" />
+                </a>
             </div>
         </div>
     </section>
@@ -183,6 +248,7 @@
                 </div>
                 <a href="{{ route('admin.attendances') }}" class="btn-secondary btn-sm">Semua</a>
             </div>
+            <x-table-scroll-hint />
             <div class="overflow-x-auto">
                 <table class="min-w-full divide-y divide-slate-100">
                     <thead class="bg-slate-50/60">
@@ -207,7 +273,7 @@
                                 <td class="table-td">{{ $attendance->date?->translatedFormat('d M Y') }}</td>
                                 <td class="table-td">{{ $attendance->check_in_at?->format('H:i') ?? '-' }}</td>
                                 <td class="table-td">
-                                    <x-attendance-status :status="$attendance->status" />
+                                    <x-attendance-status-admin :status="$attendance->status" />
                                 </td>
                             </tr>
                         @empty
@@ -220,7 +286,7 @@
             </div>
         </div>
 
-        <div class="card overflow-hidden">
+        <div class="card">
             <div class="card-header">
                 <div>
                     <h2 class="text-base font-bold text-slate-900">Logbook Terbaru</h2>
@@ -228,17 +294,15 @@
                 </div>
                 <a href="{{ route('admin.logbooks') }}" class="text-xs font-semibold text-brand-600 hover:text-brand-700">Lihat</a>
             </div>
-            <div class="divide-y divide-slate-100">
+            <div class="card-body">
                 @forelse ($recentLogbooks as $logbook)
-                    <div class="flex items-start gap-3 px-5 py-4">
-                        <span class="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-amber-50 text-amber-600">
-                            <x-icon name="book" class="h-4 w-4" />
-                        </span>
-                        <div class="min-w-0 flex-1">
-                            <p class="truncate text-sm font-semibold text-slate-800">{{ $logbook->user?->name ?? '-' }}</p>
-                            <p class="mt-0.5 line-clamp-2 text-xs text-slate-500">{{ $logbook->activity }}</p>
-                            <p class="mt-1 text-[11px] text-slate-400">{{ $logbook->date?->translatedFormat('d M Y') }}</p>
+                    <div wire:key="logbook-{{ $logbook->id }}" class="relative border-l border-slate-200 pb-5 pl-6 last:border-transparent last:pb-0">
+                        <span class="absolute -left-1.5 top-0 flex h-3 w-3 rounded-full border-2 border-white bg-brand-500"></span>
+                        <div class="flex flex-wrap items-start justify-between gap-2">
+                            <p class="min-w-0 flex-1 line-clamp-2 text-sm font-semibold text-slate-800">{{ $logbook->activity }}</p>
+                            <span class="badge-slate badge-compact">{{ $logbook->date?->translatedFormat('d M') }}</span>
                         </div>
+                        <p class="mt-1 text-xs text-slate-400">{{ $logbook->user?->name ?? '-' }} · {{ $logbook->date?->translatedFormat('l') }}</p>
                     </div>
                 @empty
                     <p class="empty-state">Belum ada logbook.</p>

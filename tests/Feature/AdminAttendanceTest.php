@@ -6,8 +6,10 @@ use App\Enums\AttendanceStatus;
 use App\Livewire\Admin\Attendances\Index as AdminAttendanceIndex;
 use App\Models\Attendance;
 use App\Models\User;
+use App\Services\AttendanceService;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -38,7 +40,7 @@ class AdminAttendanceTest extends TestCase
             ->test(AdminAttendanceIndex::class)
             ->call('openCorrect', $attendance->id)
             ->assertSet('editStatus', AttendanceStatus::Hadir->value)
-            ->set('editStatus', AttendanceStatus::Izin->value)
+            ->set('editStatus', AttendanceStatus::Terlambat->value)
             ->set('editNote', 'Koreksi oleh admin.')
             ->set('editCheckIn', '08:00')
             ->set('editCheckOut', '15:00')
@@ -47,10 +49,70 @@ class AdminAttendanceTest extends TestCase
 
         $attendance->refresh();
 
-        $this->assertSame(AttendanceStatus::Izin, $attendance->status);
+        $this->assertSame(AttendanceStatus::Terlambat, $attendance->status);
         $this->assertSame('Koreksi oleh admin.', $attendance->note);
         $this->assertSame('08:00', $attendance->check_in_at->format('H:i'));
         $this->assertSame('15:00', $attendance->check_out_at->format('H:i'));
+    }
+
+    public function test_admin_can_view_attendance_detail_with_photo_location_and_gps_data(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $student = User::factory()->mahasiswa()->create(['name' => 'Siswa Detail']);
+
+        $attendance = Attendance::query()->create([
+            'user_id' => $student->id,
+            'date' => '2026-11-09',
+            'status' => AttendanceStatus::Hadir,
+            'check_in_at' => Carbon::parse('2026-11-09 07:30:00'),
+            'check_out_at' => Carbon::parse('2026-11-09 16:00:00'),
+            'check_in_photo' => 'attendances/check-in.jpg',
+            'check_in_lat' => -8.1234567,
+            'check_in_lng' => 114.1234567,
+            'check_in_distance' => 125,
+            'check_in_accuracy' => 12,
+            'note' => 'Catatan koreksi admin.',
+        ]);
+
+        Livewire::actingAs($admin)
+            ->test(AdminAttendanceIndex::class)
+            ->call('openDetail', $attendance->id)
+            ->assertSet('viewingId', $attendance->id)
+            ->assertSee('Detail Absensi')
+            ->assertSee('Siswa Detail')
+            ->assertSee('07:30')
+            ->assertSee('125 m')
+            ->assertSee('12 m')
+            ->assertSee('-8.1234567, 114.1234567')
+            ->assertSee('https://www.google.com/maps?q=-8.1234567,114.1234567')
+            ->assertSee('Catatan koreksi admin.');
+    }
+
+    public function test_opening_correction_closes_attendance_detail_and_vice_versa(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $student = User::factory()->mahasiswa()->create();
+
+        $attendance = Attendance::query()->create([
+            'user_id' => $student->id,
+            'date' => '2026-11-09',
+            'status' => AttendanceStatus::Hadir,
+            'check_in_at' => Carbon::parse('2026-11-09 07:30:00'),
+        ]);
+
+        Livewire::actingAs($admin)
+            ->test(AdminAttendanceIndex::class)
+            ->call('openDetail', $attendance->id)
+            ->assertSet('viewingId', $attendance->id)
+            ->assertSet('editingId', null)
+            ->call('openCorrect', $attendance->id)
+            ->assertSet('viewingId', null)
+            ->assertSet('editingId', $attendance->id)
+            ->call('openDetail', $attendance->id)
+            ->assertSet('viewingId', $attendance->id)
+            ->assertSet('editingId', null)
+            ->call('closeDetail')
+            ->assertSet('viewingId', null);
     }
 
     public function test_admin_correction_recalculates_late_minutes(): void
@@ -136,7 +198,7 @@ class AdminAttendanceTest extends TestCase
         Livewire::actingAs($admin)
             ->test(AdminAttendanceIndex::class)
             ->call('openCorrect', $attendance->id)
-            ->set('editStatus', AttendanceStatus::Hadir->value)
+            ->set('editStatus', AttendanceStatus::Alpha->value)
             ->set('editCheckIn', '')
             ->set('editCheckOut', '')
             ->call('saveCorrect')
@@ -144,7 +206,7 @@ class AdminAttendanceTest extends TestCase
 
         $attendance->refresh();
 
-        $this->assertSame(AttendanceStatus::Hadir, $attendance->status);
+        $this->assertSame(AttendanceStatus::Alpha, $attendance->status);
         $this->assertNull($attendance->check_in_at);
         $this->assertNull($attendance->check_out_at);
         $this->assertSame(0, $attendance->late_minutes);
@@ -168,6 +230,95 @@ class AdminAttendanceTest extends TestCase
             ->set('editCheckIn', '25:99')
             ->call('saveCorrect')
             ->assertHasErrors(['editCheckIn']);
+    }
+
+    public function test_admin_correction_rejects_check_out_before_check_in(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $student = User::factory()->mahasiswa()->create();
+
+        $attendance = Attendance::query()->create([
+            'user_id' => $student->id,
+            'date' => '2026-11-09',
+            'status' => AttendanceStatus::Hadir,
+            'check_in_at' => Carbon::parse('2026-11-09 07:30:00'),
+        ]);
+
+        Livewire::actingAs($admin)
+            ->test(AdminAttendanceIndex::class)
+            ->call('openCorrect', $attendance->id)
+            ->set('editCheckIn', '16:00')
+            ->set('editCheckOut', '15:00')
+            ->call('saveCorrect')
+            ->assertHasErrors(['editCheckOut' => 'Jam pulang harus setelah jam masuk.']);
+
+        $this->assertSame('07:30', $attendance->fresh()->check_in_at->format('H:i'));
+    }
+
+    public function test_admin_correction_requires_check_in_for_present_status(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $student = User::factory()->mahasiswa()->create();
+
+        $attendance = Attendance::query()->create([
+            'user_id' => $student->id,
+            'date' => '2026-11-09',
+            'status' => AttendanceStatus::Hadir,
+        ]);
+
+        Livewire::actingAs($admin)
+            ->test(AdminAttendanceIndex::class)
+            ->call('openCorrect', $attendance->id)
+            ->call('saveCorrect')
+            ->assertHasErrors(['editCheckIn' => 'Jam masuk wajib diisi untuk status Hadir atau Terlambat.']);
+    }
+
+    public function test_admin_correction_rejects_times_for_leave_status(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $student = User::factory()->mahasiswa()->create();
+
+        $attendance = Attendance::query()->create([
+            'user_id' => $student->id,
+            'date' => '2026-11-09',
+            'status' => AttendanceStatus::Hadir,
+            'check_in_at' => Carbon::parse('2026-11-09 07:30:00'),
+        ]);
+
+        Livewire::actingAs($admin)
+            ->test(AdminAttendanceIndex::class)
+            ->call('openCorrect', $attendance->id)
+            ->set('editStatus', AttendanceStatus::Izin->value)
+            ->call('saveCorrect')
+            ->assertHasErrors(['editCheckIn']);
+
+        $this->assertSame(AttendanceStatus::Hadir, $attendance->fresh()->status);
+    }
+
+    public function test_attendance_service_rejects_inconsistent_correction(): void
+    {
+        $student = User::factory()->mahasiswa()->create();
+
+        $attendance = Attendance::query()->create([
+            'user_id' => $student->id,
+            'date' => '2026-11-09',
+            'status' => AttendanceStatus::Izin,
+        ]);
+
+        try {
+            app(AttendanceService::class)->correct($attendance, [
+                'status' => AttendanceStatus::Hadir,
+                'note' => null,
+                'check_in_at' => null,
+                'check_out_at' => null,
+            ]);
+
+            $this->fail('Koreksi tanpa jam masuk untuk status Hadir seharusnya ditolak.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('check_in_at', $exception->errors());
+        }
+
+        $this->assertSame(AttendanceStatus::Izin, $attendance->fresh()->status);
     }
 
     public function test_search_changes_reset_the_date_and_status_filters(): void

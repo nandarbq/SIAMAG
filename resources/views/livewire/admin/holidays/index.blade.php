@@ -1,4 +1,8 @@
-<div class="space-y-6">
+<div
+    class="space-y-6"
+    x-data
+    x-effect="document.documentElement.classList.toggle('overflow-hidden', Boolean($wire.showForm))"
+>
     <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
             <p class="text-xs font-bold uppercase tracking-[0.2em] text-brand-600">Kalender Kerja</p>
@@ -46,13 +50,13 @@
         @forelse ($holidays as $holiday)
             <div class="card card-body animate-fade-up">
                 <div class="flex items-start justify-between gap-3">
-                    <div class="flex items-center gap-3">
+                    <div class="flex min-w-0 items-center gap-3">
                         <div class="flex h-12 w-12 flex-col items-center justify-center rounded-xl bg-brand-50 text-brand-700">
                             <span class="text-[10px] font-bold uppercase">{{ $holiday->date->translatedFormat('M') }}</span>
                             <span class="text-lg font-bold leading-none">{{ $holiday->date->format('d') }}</span>
                         </div>
-                        <div>
-                            <p class="font-semibold text-slate-900">{{ $holiday->name }}</p>
+                        <div class="min-w-0">
+                            <p class="truncate font-semibold text-slate-900" title="{{ $holiday->name }}">{{ $holiday->name }}</p>
                             <div class="mt-1 flex flex-wrap items-center gap-1.5">
                                 <p class="text-xs text-slate-500">{{ $holiday->date->translatedFormat('l, d F Y') }}</p>
                                 @if ($holiday->source === \App\Models\Holiday::SOURCE_AUTO)
@@ -63,7 +67,7 @@
                             </div>
                         </div>
                     </div>
-                    <div class="flex gap-1">
+                    <div class="flex shrink-0 gap-1">
                         <button type="button" wire:click="openEdit({{ $holiday->id }})" class="btn-ghost btn-sm" title="Edit">
                             <x-icon name="pencil" class="h-4 w-4" />
                         </button>
@@ -95,7 +99,7 @@
 
     @if ($showForm)
         <div class="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/50 p-4 backdrop-blur-sm sm:items-center">
-            <div class="w-full max-w-md animate-fade-up rounded-3xl bg-white p-6 shadow-2xl">
+            <div class="max-h-[calc(100dvh-2rem)] w-full max-w-md animate-fade-up overflow-y-auto overscroll-contain rounded-3xl bg-white p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] shadow-2xl">
                 <div class="flex items-start justify-between gap-4">
                     <div>
                         <h2 class="text-lg font-bold text-slate-900">{{ $editingId ? 'Edit Hari Libur' : 'Tambah Hari Libur' }}</h2>
@@ -108,12 +112,12 @@
 
                 <form wire:submit="save" class="mt-5 space-y-4">
                     <div>
-                        <label class="label">Tanggal</label>
+                        <label class="label">Tanggal <span class="font-normal text-rose-500">*</span></label>
                         <input wire:model="date" type="date" class="input">
                         @error('date') <p class="mt-1.5 text-xs font-medium text-rose-600">{{ $message }}</p> @enderror
                     </div>
                     <div>
-                        <label class="label">Nama Hari Libur</label>
+                        <label class="label">Nama Hari Libur <span class="font-normal text-rose-500">*</span></label>
                         <input wire:model="name" type="text" class="input" placeholder="Contoh: Hari Kemerdekaan RI">
                         @error('name') <p class="mt-1.5 text-xs font-medium text-rose-600">{{ $message }}</p> @enderror
                     </div>

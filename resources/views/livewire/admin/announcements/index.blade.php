@@ -1,4 +1,8 @@
-<div class="space-y-6">
+<div
+    class="space-y-6"
+    x-data
+    x-effect="document.documentElement.classList.toggle('overflow-hidden', Boolean($wire.showForm))"
+>
     <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
             <p class="text-xs font-bold uppercase tracking-[0.2em] text-brand-600">Informasi</p>
@@ -28,9 +32,9 @@
                         <span class="stat-icon shrink-0 bg-brand-50 text-brand-600">
                             <x-icon name="megaphone" class="h-5 w-5" />
                         </span>
-                        <div>
+                        <div class="min-w-0">
                             <div class="flex flex-wrap items-center gap-2">
-                                <h2 class="text-base font-bold text-slate-900">{{ $announcement->title }}</h2>
+                                <h2 class="break-words text-base font-bold text-slate-900">{{ $announcement->title }}</h2>
                                 @if ($announcement->is_active)
                                     <span class="badge-green">Aktif</span>
                                 @else
@@ -42,7 +46,7 @@
                     </div>
                 </div>
 
-                <p class="mt-4 text-sm leading-relaxed text-slate-600">{{ Str::limit($announcement->body, 220) }}</p>
+                <p class="mt-4 break-words text-sm leading-relaxed text-slate-600">{{ Str::limit($announcement->body, 220) }}</p>
 
                 <div class="mt-5 flex items-center justify-between border-t border-slate-100 pt-4">
                     <button type="button" wire:click="toggleActive({{ $announcement->id }})" class="text-xs font-semibold text-brand-600 hover:text-brand-700">
@@ -81,7 +85,7 @@
 
     @if ($showForm)
         <div class="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/50 p-4 backdrop-blur-sm sm:items-center">
-            <div class="w-full max-w-xl animate-fade-up rounded-3xl bg-white p-6 shadow-2xl">
+            <div class="max-h-[calc(100dvh-2rem)] w-full max-w-xl animate-fade-up overflow-y-auto overscroll-contain rounded-3xl bg-white p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] shadow-2xl">
                 <div class="flex items-start justify-between gap-4">
                     <div>
                         <h2 class="text-lg font-bold text-slate-900">{{ $editingId ? 'Edit Pengumuman' : 'Buat Pengumuman' }}</h2>
@@ -94,12 +98,12 @@
 
                 <form wire:submit="save" class="mt-5 space-y-4">
                     <div>
-                        <label class="label">Judul</label>
+                        <label class="label">Judul <span class="font-normal text-rose-500">*</span></label>
                         <input wire:model="title" type="text" class="input" placeholder="Judul pengumuman">
                         @error('title') <p class="mt-1.5 text-xs font-medium text-rose-600">{{ $message }}</p> @enderror
                     </div>
                     <div>
-                        <label class="label">Isi Pengumuman</label>
+                        <label class="label">Isi Pengumuman <span class="font-normal text-rose-500">*</span></label>
                         <textarea wire:model="body" rows="6" class="input" placeholder="Tulis informasi yang ingin disampaikan..."></textarea>
                         @error('body') <p class="mt-1.5 text-xs font-medium text-rose-600">{{ $message }}</p> @enderror
                     </div>

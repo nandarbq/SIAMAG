@@ -2,14 +2,16 @@
 
 namespace App\Livewire\Mahasiswa\Logbooks;
 
+use App\Enums\AttendanceStatus;
 use App\Models\InternProfile;
 use App\Models\Logbook;
-use App\Models\Setting;
+use App\Services\InternshipWeekService;
 use App\Services\LogbookExportService;
 use App\Services\LogbookProgressService;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -17,7 +19,7 @@ use Livewire\WithFileUploads;
 use Livewire\WithPagination;
 
 #[Layout('layouts.app')]
-#[Title('Logbook Harian')]
+#[Title('Logbook Magang')]
 class Index extends Component
 {
     use WithFileUploads;
@@ -37,19 +39,9 @@ class Index extends Component
 
     public string $description = '';
 
-    public string $startTime = '';
-
-    public string $endTime = '';
-
-    public string $result = '';
-
-    public string $obstacle = '';
-
     public $photo;
 
     public ?string $existingPhoto = null;
-
-    public bool $photoRemoved = false;
 
     public function updating(string $property): void
     {
@@ -80,18 +72,16 @@ class Index extends Component
         }
 
         $this->date = now()->toDateString();
-        $this->startTime = Setting::get('work_start', '07:30');
-        $this->endTime = Setting::get('work_end', '16:00');
         $this->showModal = true;
     }
 
-    public function openCreateForDate(string $date): void
+    public function openCreateForWeek(int $week): void
     {
         $this->resetForm();
         $this->resetValidation();
 
         $profile = auth()->user()->internProfile;
-        $date = Carbon::parse($date)->startOfDay();
+        $weeks = app(InternshipWeekService::class);
 
         if ($this->isOutsideInternshipPeriod($profile)) {
             session()->flash('error', 'Anda hanya dapat mengisi logbook selama periode magang.');
@@ -99,14 +89,21 @@ class Index extends Component
             return;
         }
 
-        if ($date->greaterThan(today())) {
-            session()->flash('error', 'Logbook tidak dapat diisi untuk tanggal yang akan datang.');
+        if (! $profile || $week < 1 || $week > $weeks->count($profile)) {
+            session()->flash('error', 'Pekan logbook tidak valid.');
 
             return;
         }
 
-        if ($profile && ! $date->betweenIncluded($profile->start_date, $profile->end_date)) {
-            session()->flash('error', 'Tanggal logbook harus berada di dalam periode magang.');
+        ['start' => $weekStart, 'end' => $weekEnd] = $weeks->range($profile, $week);
+        $todayAttended = today()->betweenIncluded($weekStart, $weekEnd) && $this->hasAttendedOn(today());
+        $date = $todayAttended
+            ? today()->copy()
+            : ($this->firstAttendedDateInWeek($weekStart, $weekEnd)
+                ?? (today()->betweenIncluded($weekStart, $weekEnd) ? today()->copy() : $weekStart->copy()));
+
+        if ($date->greaterThan(today())) {
+            session()->flash('error', 'Logbook tidak dapat diisi untuk tanggal yang akan datang.');
 
             return;
         }
@@ -120,8 +117,6 @@ class Index extends Component
         }
 
         $this->date = $date->toDateString();
-        $this->startTime = Setting::get('work_start', '07:30');
-        $this->endTime = Setting::get('work_end', '16:00');
         $this->showModal = true;
     }
 
@@ -140,13 +135,8 @@ class Index extends Component
         $this->date = $logbook->date->toDateString();
         $this->activity = $logbook->activity;
         $this->description = $logbook->description ?? '';
-        $this->startTime = $logbook->start_time ? substr($logbook->start_time, 0, 5) : '';
-        $this->endTime = $logbook->end_time ? substr($logbook->end_time, 0, 5) : '';
-        $this->result = $logbook->result ?? '';
-        $this->obstacle = $logbook->obstacle ?? '';
         $this->photo = null;
         $this->existingPhoto = $logbook->attachment_path;
-        $this->photoRemoved = false;
         $this->showModal = true;
     }
 
@@ -155,22 +145,6 @@ class Index extends Component
         $this->showModal = false;
         $this->resetForm();
         $this->resetValidation();
-    }
-
-    public function updatedPhoto(): void
-    {
-        $this->photoRemoved = false;
-    }
-
-    public function removePhoto(): void
-    {
-        $this->photo = null;
-        $this->photoRemoved = true;
-    }
-
-    public function undoRemovePhoto(): void
-    {
-        $this->photoRemoved = false;
     }
 
     public function save(): void
@@ -245,6 +219,26 @@ class Index extends Component
         return $profile !== null && ! today()->betweenIncluded($profile->start_date, $profile->end_date);
     }
 
+    private function firstAttendedDateInWeek(Carbon $start, Carbon $end): ?Carbon
+    {
+        $date = auth()->user()->attendances()
+            ->whereDate('date', '>=', $start->toDateString())
+            ->whereDate('date', '<=', $end->toDateString())
+            ->whereIn('status', [AttendanceStatus::Hadir, AttendanceStatus::Terlambat])
+            ->orderBy('date')
+            ->value('date');
+
+        return $date ? Carbon::parse($date)->startOfDay() : null;
+    }
+
+    private function hasAttendedOn(Carbon $date): bool
+    {
+        return auth()->user()->attendances()
+            ->whereDate('date', $date->toDateString())
+            ->whereIn('status', [AttendanceStatus::Hadir, AttendanceStatus::Terlambat])
+            ->exists();
+    }
+
     private function persist(): void
     {
         $userId = auth()->id();
@@ -295,22 +289,25 @@ class Index extends Component
                 },
             ],
             'activity' => ['required', 'string', 'max:200'],
-            'description' => ['nullable', 'string', 'max:2000'],
-            'startTime' => ['nullable', 'date_format:H:i'],
-            'endTime' => ['nullable', 'date_format:H:i', 'after:startTime'],
-            'result' => ['nullable', 'string', 'max:2000'],
-            'obstacle' => ['nullable', 'string', 'max:2000'],
-            'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
+            'description' => ['required', 'string', 'max:2000'],
+            'photo' => [
+                'nullable',
+                Rule::requiredIf(fn (): bool => $this->existingPhoto === null),
+                'image',
+                'mimes:jpg,jpeg,png,webp',
+                'max:4096',
+            ],
         ], [
             'date.required' => 'Tanggal logbook wajib diisi.',
             'date.before_or_equal' => 'Logbook tidak dapat diisi untuk tanggal yang akan datang.',
             'date.unique' => 'Anda sudah memiliki logbook pada tanggal tersebut.',
-            'activity.required' => 'Aktivitas utama wajib diisi.',
-            'activity.max' => 'Aktivitas maksimal 200 karakter.',
-            'endTime.after' => 'Jam selesai harus setelah jam mulai.',
-            'photo.image' => 'Foto kegiatan harus berupa gambar.',
-            'photo.mimes' => 'Foto kegiatan harus berformat JPG, PNG, atau WEBP.',
-            'photo.max' => 'Ukuran foto kegiatan maksimal 4 MB.',
+            'activity.required' => 'Kegiatan wajib diisi.',
+            'activity.max' => 'Kegiatan maksimal 200 karakter.',
+            'description.required' => 'Uraian kegiatan wajib diisi.',
+            'photo.required' => 'Dokumentasi wajib diunggah.',
+            'photo.image' => 'Dokumentasi harus berupa gambar.',
+            'photo.mimes' => 'Dokumentasi harus berformat JPG, PNG, atau WEBP.',
+            'photo.max' => 'Ukuran dokumentasi maksimal 4 MB.',
         ]);
 
         $logbook ??= new Logbook(['user_id' => $userId]);
@@ -320,8 +317,6 @@ class Index extends Component
 
         if ($this->photo) {
             $attachmentPath = $this->photo->store('logbook-photos/'.$userId, 'local');
-        } elseif ($this->photoRemoved) {
-            $attachmentPath = null;
         }
 
         $attendance = auth()->user()->attendances()
@@ -332,11 +327,7 @@ class Index extends Component
             'attendance_id' => $attendance?->id,
             'date' => $this->date,
             'activity' => $this->activity,
-            'description' => $this->description ?: null,
-            'start_time' => $this->startTime ?: null,
-            'end_time' => $this->endTime ?: null,
-            'result' => $this->result ?: null,
-            'obstacle' => $this->obstacle ?: null,
+            'description' => $this->description,
             'attachment_path' => $attachmentPath,
         ])->save();
 
@@ -356,13 +347,8 @@ class Index extends Component
             'date',
             'activity',
             'description',
-            'startTime',
-            'endTime',
-            'result',
-            'obstacle',
             'photo',
             'existingPhoto',
-            'photoRemoved',
         ]);
     }
 }

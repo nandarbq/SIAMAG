@@ -2,13 +2,16 @@
 
 namespace Tests\Feature;
 
+use App\Enums\AttendanceStatus;
 use App\Livewire\Admin\Logbooks\Index as AdminLogbookIndex;
 use App\Livewire\Mahasiswa\Logbooks\Index as StudentLogbookIndex;
+use App\Models\Attendance;
 use App\Models\Logbook;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -32,11 +35,9 @@ class LogbookTest extends TestCase
         Livewire::actingAs($student)
             ->test(StudentLogbookIndex::class)
             ->call('openCreate')
-            ->set('date', '2026-11-09')
             ->set('activity', 'Analisis data curah hujan')
             ->set('description', 'Mengolah data observasi harian.')
-            ->set('startTime', '08:00')
-            ->set('endTime', '10:00')
+            ->set('photo', UploadedFile::fake()->image('kegiatan.jpg'))
             ->call('save')
             ->assertHasNoErrors();
 
@@ -44,6 +45,58 @@ class LogbookTest extends TestCase
 
         $this->assertSame('2026-11-09', $logbook->date->toDateString());
         $this->assertSame('Analisis data curah hujan', $logbook->activity);
+        $this->assertSame('Mengolah data observasi harian.', $logbook->description);
+        $this->assertNotNull($logbook->attachment_path);
+    }
+
+    public function test_logbooks_table_does_not_have_unused_columns(): void
+    {
+        foreach ([
+            'start_time',
+            'end_time',
+            'result',
+            'obstacle',
+            'status',
+            'review_note',
+            'reviewed_by',
+            'reviewed_at',
+        ] as $column) {
+            $this->assertFalse(Schema::hasColumn('logbooks', $column));
+        }
+    }
+
+    public function test_logbook_form_only_shows_activity_description_and_documentation(): void
+    {
+        $student = $this->makeStudent();
+
+        Livewire::actingAs($student)
+            ->test(StudentLogbookIndex::class)
+            ->call('openCreate')
+            ->assertSee('Kegiatan')
+            ->assertSee('Uraian Kegiatan')
+            ->assertSee('Dokumentasi')
+            ->assertSee('Ambil dengan kamera')
+            ->assertSee('Pilih dari galeri')
+            ->assertDontSee('Foto Kegiatan')
+            ->assertDontSee('Jam Mulai')
+            ->assertDontSee('Jam Selesai')
+            ->assertDontSee('Hasil')
+            ->assertDontSee('Kendala');
+    }
+
+    public function test_documentation_picker_separates_camera_and_gallery_sources(): void
+    {
+        $student = $this->makeStudent();
+
+        $component = Livewire::actingAs($student)
+            ->test(StudentLogbookIndex::class)
+            ->call('openCreate')
+            ->assertSee('capture="environment"', false)
+            ->assertSee('accept="image/jpeg,image/png,image/webp"', false)
+            ->assertSee('Balik kamera', false);
+
+        $component->assertSee('Ambil dengan kamera')
+            ->assertSee('Pilih dari galeri');
     }
 
     public function test_student_can_open_logbook_form_on_final_internship_day(): void
@@ -72,41 +125,55 @@ class LogbookTest extends TestCase
             ->call('openEdit', $logbook->id)
             ->assertSet('logbookId', $logbook->id)
             ->set('activity', 'Aktivitas baru')
+            ->set('photo', UploadedFile::fake()->image('edit.jpg'))
             ->call('save')
             ->assertHasNoErrors();
 
         $this->assertSame('Aktivitas baru', $logbook->fresh()->activity);
     }
 
-    public function test_student_can_open_a_missing_logbook_date(): void
+    public function test_student_can_open_a_missing_logbook_week(): void
     {
         $student = $this->makeStudent();
+        Attendance::factory()->for($student)->create([
+            'date' => '2026-11-05',
+            'status' => AttendanceStatus::Hadir,
+        ]);
 
         Livewire::actingAs($student)
             ->test(StudentLogbookIndex::class)
-            ->call('openCreateForDate', '2026-11-05')
+            ->call('openCreateForWeek', 1)
             ->assertSet('showModal', true)
             ->assertSet('date', '2026-11-05');
     }
 
-    public function test_student_cannot_open_a_future_or_out_of_period_logbook_date(): void
+    public function test_student_cannot_open_a_future_or_invalid_logbook_week(): void
     {
         $student = $this->makeStudent();
 
         Livewire::actingAs($student)
             ->test(StudentLogbookIndex::class)
-            ->call('openCreateForDate', '2026-11-10')
+            ->call('openCreateForWeek', 3)
             ->assertSet('showModal', false);
 
         Livewire::actingAs($student)
             ->test(StudentLogbookIndex::class)
-            ->call('openCreateForDate', '2026-10-31')
+            ->call('openCreateForWeek', 0)
+            ->assertSet('showModal', false);
+
+        Livewire::actingAs($student)
+            ->test(StudentLogbookIndex::class)
+            ->call('openCreateForWeek', 10)
             ->assertSet('showModal', false);
     }
 
-    public function test_opening_an_existing_missing_date_loads_it_for_editing(): void
+    public function test_opening_an_existing_missing_week_loads_it_for_editing(): void
     {
         $student = $this->makeStudent();
+        Attendance::factory()->for($student)->create([
+            'date' => '2026-11-08',
+            'status' => AttendanceStatus::Hadir,
+        ]);
 
         $logbook = Logbook::factory()->for($student)->create([
             'date' => '2026-11-08',
@@ -114,7 +181,7 @@ class LogbookTest extends TestCase
 
         Livewire::actingAs($student)
             ->test(StudentLogbookIndex::class)
-            ->call('openCreateForDate', '2026-11-08')
+            ->call('openCreateForWeek', 2)
             ->assertSet('showModal', true)
             ->assertSet('logbookId', $logbook->id);
     }
@@ -131,6 +198,8 @@ class LogbookTest extends TestCase
             ->test(StudentLogbookIndex::class)
             ->set('date', '2026-11-09')
             ->set('activity', 'Aktivitas lain')
+            ->set('description', 'Uraian aktivitas lain.')
+            ->set('photo', UploadedFile::fake()->image('kegiatan.jpg'))
             ->call('save')
             ->assertHasErrors(['date']);
     }
@@ -168,6 +237,7 @@ class LogbookTest extends TestCase
             ->set('logbookId', $logbook->id)
             ->set('date', '2026-12-30')
             ->set('activity', 'Aktivitas palsu')
+            ->set('description', 'Uraian aktivitas palsu.')
             ->call('save')
             ->assertHasNoErrors();
 
@@ -186,7 +256,7 @@ class LogbookTest extends TestCase
             ->assertSet('showModal', false);
     }
 
-    public function test_student_cannot_open_a_missing_logbook_date_after_internship_ends(): void
+    public function test_student_cannot_open_a_missing_logbook_week_after_internship_ends(): void
     {
         $this->travelTo(Carbon::parse('2027-01-05 10:00:00', 'Asia/Jakarta'));
 
@@ -194,7 +264,7 @@ class LogbookTest extends TestCase
 
         Livewire::actingAs($student)
             ->test(StudentLogbookIndex::class)
-            ->call('openCreateForDate', '2026-12-30')
+            ->call('openCreateForWeek', 1)
             ->assertSet('showModal', false);
     }
 
@@ -208,6 +278,7 @@ class LogbookTest extends TestCase
             ->test(StudentLogbookIndex::class)
             ->set('date', '2026-12-30')
             ->set('activity', 'Aktivitas baru')
+            ->set('description', 'Uraian aktivitas baru.')
             ->call('save');
 
         $this->assertDatabaseCount('logbooks', 0);
@@ -220,8 +291,8 @@ class LogbookTest extends TestCase
         Livewire::actingAs($student)
             ->test(StudentLogbookIndex::class)
             ->call('openCreate')
-            ->set('date', '2026-11-09')
             ->set('activity', 'Analisis data curah hujan')
+            ->set('description', 'Mengolah data observasi harian.')
             ->set('photo', UploadedFile::fake()->image('kegiatan.jpg'))
             ->call('save')
             ->assertHasNoErrors();
@@ -257,7 +328,7 @@ class LogbookTest extends TestCase
         Storage::disk('local')->assertExists($logbook->attachment_path);
     }
 
-    public function test_student_can_remove_a_logbook_photo(): void
+    public function test_student_keeps_existing_photo_when_editing_without_upload(): void
     {
         $student = $this->makeStudent();
         $path = 'logbook-photos/'.$student->id.'/old.jpg';
@@ -271,12 +342,43 @@ class LogbookTest extends TestCase
         Livewire::actingAs($student)
             ->test(StudentLogbookIndex::class)
             ->call('openEdit', $logbook->id)
-            ->call('removePhoto')
+            ->set('activity', 'Aktivitas diperbarui')
             ->call('save')
             ->assertHasNoErrors();
 
-        $this->assertNull($logbook->fresh()->attachment_path);
-        Storage::disk('local')->assertMissing($path);
+        $this->assertSame('Aktivitas diperbarui', $logbook->fresh()->activity);
+        $this->assertSame($path, $logbook->fresh()->attachment_path);
+        Storage::disk('local')->assertExists($path);
+    }
+
+    public function test_student_cannot_save_a_logbook_without_description(): void
+    {
+        $student = $this->makeStudent();
+
+        Livewire::actingAs($student)
+            ->test(StudentLogbookIndex::class)
+            ->call('openCreate')
+            ->set('activity', 'Analisis data curah hujan')
+            ->set('photo', UploadedFile::fake()->image('kegiatan.jpg'))
+            ->call('save')
+            ->assertHasErrors(['description' => 'Uraian kegiatan wajib diisi.']);
+
+        $this->assertDatabaseCount('logbooks', 0);
+    }
+
+    public function test_student_cannot_save_a_logbook_without_documentation(): void
+    {
+        $student = $this->makeStudent();
+
+        Livewire::actingAs($student)
+            ->test(StudentLogbookIndex::class)
+            ->call('openCreate')
+            ->set('activity', 'Analisis data curah hujan')
+            ->set('description', 'Mengolah data observasi harian.')
+            ->call('save')
+            ->assertHasErrors(['photo' => 'Dokumentasi wajib diunggah.']);
+
+        $this->assertDatabaseCount('logbooks', 0);
     }
 
     public function test_logbook_photo_must_be_an_image(): void
@@ -286,11 +388,11 @@ class LogbookTest extends TestCase
         Livewire::actingAs($student)
             ->test(StudentLogbookIndex::class)
             ->call('openCreate')
-            ->set('date', '2026-11-09')
             ->set('activity', 'Analisis data curah hujan')
+            ->set('description', 'Mengolah data observasi harian.')
             ->set('photo', UploadedFile::fake()->create('dokumen.pdf', 100, 'application/pdf'))
             ->call('save')
-            ->assertHasErrors(['photo']);
+            ->assertHasErrors(['photo' => 'Dokumentasi harus berupa gambar.']);
 
         $this->assertDatabaseMissing('logbooks', ['user_id' => $student->id]);
     }

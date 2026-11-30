@@ -1,7 +1,7 @@
 <div class="space-y-5">
     <div class="card card-body">
-        <div class="grid gap-3 sm:grid-cols-[minmax(0,1fr)_160px]">
-            <div class="relative">
+        <div class="grid grid-cols-2 gap-3 sm:grid-cols-[minmax(0,1fr)_150px_150px]">
+            <div class="relative col-span-2 sm:col-span-1">
                 <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
                     <x-icon name="search" class="h-4 w-4" />
                 </span>
@@ -11,6 +11,12 @@
                 <option value="">Semua status</option>
                 <option value="active">Aktif</option>
                 <option value="inactive">Nonaktif</option>
+                <option value="completed">Selesai</option>
+            </select>
+            <select wire:model.live="type" class="input">
+                <option value="">Semua jenis</option>
+                <option value="group">Kelompok</option>
+                <option value="individual">Mandiri</option>
             </select>
         </div>
     </div>
@@ -23,12 +29,13 @@
                 <p class="text-xs text-slate-500">Buat kelompok baru agar mahasiswa bisa dikelompokkan.</p>
             </div>
         @else
+            <x-table-scroll-hint />
             <div class="overflow-x-auto">
                 <table class="min-w-full divide-y divide-slate-100">
                     <thead class="bg-slate-50/60">
                         <tr>
                             <th class="table-th">Kelompok</th>
-                            <th class="table-th">Kampus &amp; Pembimbing</th>
+                            <th class="table-th">Kampus</th>
                             <th class="table-th">Periode</th>
                             <th class="table-th">Anggota</th>
                             <th class="table-th">Status</th>
@@ -41,28 +48,32 @@
                                 <td class="table-td">
                                     <div class="min-w-0">
                                         <p class="truncate font-semibold text-slate-900">{{ $group->name }}</p>
-                                        <p class="text-[11px] font-medium uppercase tracking-wide text-slate-400">{{ $group->code }}</p>
+                                        @if ($group->is_individual)
+                                            <div class="mt-1">
+                                                <span class="badge-slate badge-compact">Mandiri</span>
+                                            </div>
+                                        @endif
                                     </div>
                                 </td>
                                 <td class="table-td">
                                     <p class="font-medium text-slate-700">{{ $group->institution }}</p>
-                                    <p class="text-xs text-slate-400">{{ $group->field_supervisor ?: 'Pembimbing belum diisi' }}</p>
                                 </td>
                                 <td class="table-td">
                                     <p class="text-xs font-medium text-slate-700">{{ $group->periodLabel() }}</p>
-                                    @if ($group->division)
-                                        <p class="mt-1 text-[11px] text-slate-400">{{ $group->division }}</p>
-                                    @endif
                                 </td>
                                 <td class="table-td">
                                     <span class="badge-slate badge-compact">{{ $group->students_count }} mahasiswa</span>
                                 </td>
                                 <td class="table-td">
-                                    @if ($group->is_active)
-                                        <span class="badge-green badge-compact">Aktif</span>
-                                    @else
-                                        <span class="badge-slate badge-compact">Nonaktif</span>
-                                    @endif
+                                    <div class="flex flex-wrap items-center gap-1">
+                                        @if ($group->isCompleted())
+                                            <span class="badge-amber badge-compact">Selesai</span>
+                                        @elseif ($group->is_active)
+                                            <span class="badge-green badge-compact">Aktif</span>
+                                        @else
+                                            <span class="badge-slate badge-compact">Nonaktif</span>
+                                        @endif
+                                    </div>
                                 </td>
                                 <td class="table-td">
                                     <div class="flex items-center justify-center gap-1">

@@ -7,6 +7,7 @@ use App\Models\InternGroup;
 use App\Models\User;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\On;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
@@ -29,6 +30,10 @@ class Form extends Component
     public bool $is_active = true;
 
     public ?int $intern_group_id = null;
+
+    public bool $groupModalOpen = false;
+
+    public string $groupNotice = '';
 
     public string $institution = '';
 
@@ -78,15 +83,46 @@ class Form extends Component
         $groupId = request()->integer('group');
 
         if ($groupId > 0) {
-            $this->applyGroup(InternGroup::query()->findOrFail($groupId));
+            $group = InternGroup::query()
+                ->where('is_active', true)
+                ->findOrFail($groupId);
+
+            $this->intern_group_id = $group->id;
+            $this->applyGroup($group);
         }
     }
 
     public function updatedInternGroupId(mixed $value): void
     {
-        $group = $value ? InternGroup::query()->find((int) $value) : null;
+        $group = $value
+            ? InternGroup::query()->where('is_active', true)->find((int) $value)
+            : null;
 
         $this->applyGroup($group);
+    }
+
+    public function openGroupModal(): void
+    {
+        $this->groupModalOpen = true;
+    }
+
+    #[On('back-to-groups')]
+    public function closeGroupModal(): void
+    {
+        $this->groupModalOpen = false;
+    }
+
+    #[On('group-saved')]
+    public function selectCreatedGroup(string $message, ?int $groupId = null): void
+    {
+        if (! $groupId) {
+            return;
+        }
+
+        $this->groupModalOpen = false;
+        $this->groupNotice = $message;
+        $this->intern_group_id = $groupId;
+        $this->updatedInternGroupId($groupId);
     }
 
     public function save()
@@ -97,14 +133,23 @@ class Form extends Component
             'password' => [$this->user ? 'nullable' : 'required', 'string', 'min:8'],
             'nim' => ['required', 'string', 'max:30', Rule::unique('users', 'nim')->ignore($this->user?->id)],
             'phone' => ['nullable', 'string', 'max:20'],
-            'intern_group_id' => ['required', Rule::exists('intern_groups', 'id')],
+            'intern_group_id' => [
+                'required',
+                Rule::exists('intern_groups', 'id')->where(function ($query) {
+                    $query->where('is_active', true);
+
+                    if ($this->user?->internProfile?->intern_group_id) {
+                        $query->orWhere('id', $this->user->internProfile->intern_group_id);
+                    }
+                }),
+            ],
             'institution' => ['required', 'string', 'max:255'],
             'major' => ['required', 'string', 'max:255'],
             'semester' => ['required', 'integer', 'min:1', 'max:14'],
             'start_date' => ['required', 'date'],
             'end_date' => ['required', 'date', 'after_or_equal:start_date'],
             'field_supervisor' => ['nullable', 'string', 'max:255'],
-            'supervisor_phone' => ['nullable', 'string', 'max:20'],
+            'supervisor_phone' => ['nullable', 'string', 'max:30'],
         ], [
             'name.required' => 'Nama lengkap wajib diisi.',
             'email.required' => 'Email wajib diisi.',
@@ -114,7 +159,8 @@ class Form extends Component
             'password.required' => 'Password wajib diisi untuk akun baru.',
             'password.min' => 'Password minimal 8 karakter.',
             'intern_group_id.required' => 'Kelompok magang wajib dipilih.',
-            'institution.required' => 'Institusi wajib diisi.',
+            'intern_group_id.exists' => 'Kelompok magang tidak ditemukan atau tidak aktif.',
+            'institution.required' => 'Institusi / kampus wajib diisi.',
             'major.required' => 'Jurusan wajib diisi.',
             'semester.required' => 'Semester wajib diisi.',
             'start_date.required' => 'Tanggal mulai wajib diisi.',
@@ -123,6 +169,18 @@ class Form extends Component
         ]);
 
         $group = InternGroup::query()->findOrFail($this->intern_group_id);
+
+        $otherMembers = $group->internProfiles();
+
+        if ($this->user) {
+            $otherMembers->where('user_id', '!=', $this->user->id);
+        }
+
+        if ($group->is_individual && $otherMembers->exists()) {
+            $this->addError('intern_group_id', 'Kelompok mandiri hanya bisa memiliki satu mahasiswa. Pilih kelompok lain.');
+
+            return;
+        }
 
         $userData = [
             'name' => $validated['name'],
@@ -147,11 +205,16 @@ class Form extends Component
 
         $user->internProfile()->updateOrCreate(
             ['user_id' => $user->id],
-            array_merge($group->profileAttributes(), [
+            [
                 'intern_group_id' => $group->id,
+                'institution' => $validated['institution'],
                 'major' => $validated['major'],
                 'semester' => $validated['semester'],
-            ]),
+                'start_date' => $validated['start_date'],
+                'end_date' => $validated['end_date'],
+                'field_supervisor' => $validated['field_supervisor'] ?: null,
+                'supervisor_phone' => $validated['supervisor_phone'] ?: null,
+            ],
         );
 
         session()->flash('success', $this->user
@@ -168,7 +231,7 @@ class Form extends Component
                 ->where('is_active', true)
                 ->orWhere('id', $this->intern_group_id))
             ->orderBy('name')
-            ->get(['id', 'code', 'name']);
+            ->get(['id', 'code', 'name', 'is_individual']);
 
         return view('livewire.admin.students.form', compact('groups'));
     }

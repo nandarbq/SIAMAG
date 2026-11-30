@@ -1,4 +1,8 @@
-<div class="space-y-6">
+<div
+    class="space-y-6"
+    x-data
+    x-effect="document.documentElement.classList.toggle('overflow-hidden', $wire.viewingId !== null)"
+>
     <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
             <p class="text-xs font-bold uppercase tracking-[0.2em] text-brand-600">Monitoring</p>
@@ -21,6 +25,7 @@
     </div>
 
     <div class="card overflow-hidden">
+        <x-table-scroll-hint />
         <div class="overflow-x-auto">
             <table class="min-w-full divide-y divide-slate-100">
                 <thead class="bg-slate-50/60">
@@ -28,7 +33,6 @@
                         <th class="table-th">Mahasiswa</th>
                         <th class="table-th">Tanggal</th>
                         <th class="table-th">Kegiatan</th>
-                        <th class="table-th">Durasi</th>
                         <th class="table-th text-center">Aksi</th>
                     </tr>
                 </thead>
@@ -42,15 +46,13 @@
                             <td class="table-td whitespace-nowrap">{{ $logbook->date?->translatedFormat('d M Y') }}</td>
                             <td class="table-td">
                                 <p class="max-w-xs truncate font-medium text-slate-700">{{ $logbook->activity }}</p>
-                                <p class="max-w-xs truncate text-xs text-slate-400">{{ $logbook->result }}</p>
                                 @if ($logbook->attachment_path)
                                     <a href="{{ route('logbook.photo', $logbook) }}" target="_blank" class="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-brand-600 hover:text-brand-700">
                                         <x-icon name="camera" class="h-3.5 w-3.5" />
-                                        Foto kegiatan
+                                        Lihat dokumentasi
                                     </a>
                                 @endif
                             </td>
-                            <td class="table-td whitespace-nowrap">{{ $logbook->duration ?? '-' }}</td>
                             <td class="table-td">
                                 <div class="flex justify-center">
                                     <button type="button" wire:click="openDetail({{ $logbook->id }})" class="btn-ghost btn-sm">
@@ -62,7 +64,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="5" class="px-5 py-12">
+                            <td colspan="4" class="px-5 py-12">
                                 <div class="mx-auto flex max-w-sm flex-col items-center gap-2 text-center">
                                     <x-icon name="book" class="h-10 w-10 text-slate-300" />
                                     <p class="font-semibold text-slate-600">Tidak ada logbook</p>
@@ -84,7 +86,7 @@
 
     @if ($viewing)
         <div class="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/50 p-4 backdrop-blur-sm sm:items-center">
-            <div class="max-h-[92vh] w-full max-w-2xl animate-fade-up overflow-y-auto rounded-3xl bg-white shadow-2xl">
+            <div class="max-h-[calc(100dvh-2rem)] w-full max-w-2xl animate-fade-up overflow-y-auto overscroll-contain rounded-3xl bg-white pb-[env(safe-area-inset-bottom)] shadow-2xl">
                 <div class="flex items-start justify-between gap-4 border-b border-slate-100 p-6">
                     <div>
                         <span class="text-xs text-slate-400">{{ $viewing->date?->translatedFormat('l, d F Y') }}</span>
@@ -99,46 +101,19 @@
                 <div class="space-y-5 p-6">
                     <div>
                         <p class="text-[11px] font-bold uppercase tracking-wide text-slate-400">Aktivitas</p>
-                        <p class="mt-1 text-sm font-semibold text-slate-900">{{ $viewing->activity }}</p>
-                    </div>
-
-                    <div class="grid gap-4 sm:grid-cols-3">
-                        <div class="rounded-xl bg-slate-50 p-3">
-                            <p class="text-[11px] font-bold uppercase tracking-wide text-slate-400">Mulai</p>
-                            <p class="mt-1 text-sm font-semibold text-slate-700">{{ $viewing->start_time ?: '-' }}</p>
-                        </div>
-                        <div class="rounded-xl bg-slate-50 p-3">
-                            <p class="text-[11px] font-bold uppercase tracking-wide text-slate-400">Selesai</p>
-                            <p class="mt-1 text-sm font-semibold text-slate-700">{{ $viewing->end_time ?: '-' }}</p>
-                        </div>
-                        <div class="rounded-xl bg-slate-50 p-3">
-                            <p class="text-[11px] font-bold uppercase tracking-wide text-slate-400">Durasi</p>
-                            <p class="mt-1 text-sm font-semibold text-slate-700">{{ $viewing->duration ?? '-' }}</p>
-                        </div>
+                        <p class="mt-1 break-words text-sm font-semibold text-slate-900">{{ $viewing->activity }}</p>
                     </div>
 
                     <div>
                         <p class="text-[11px] font-bold uppercase tracking-wide text-slate-400">Uraian Kegiatan</p>
-                        <p class="mt-1 whitespace-pre-line text-sm leading-relaxed text-slate-600">{{ $viewing->description }}</p>
+                        <p class="mt-1 whitespace-pre-line break-words text-sm leading-relaxed text-slate-600">{{ $viewing->description }}</p>
                     </div>
-
-                    <div>
-                        <p class="text-[11px] font-bold uppercase tracking-wide text-slate-400">Hasil</p>
-                        <p class="mt-1 whitespace-pre-line text-sm leading-relaxed text-slate-600">{{ $viewing->result }}</p>
-                    </div>
-
-                    @if ($viewing->obstacle)
-                        <div class="rounded-xl border border-amber-200 bg-amber-50 p-4">
-                            <p class="text-[11px] font-bold uppercase tracking-wide text-amber-600">Kendala</p>
-                            <p class="mt-1 text-sm leading-relaxed text-amber-800">{{ $viewing->obstacle }}</p>
-                        </div>
-                    @endif
 
                     @if ($viewing->attachment_path)
                         <div>
-                            <p class="text-[11px] font-bold uppercase tracking-wide text-slate-400">Foto Kegiatan</p>
+                            <p class="text-[11px] font-bold uppercase tracking-wide text-slate-400">Dokumentasi</p>
                             <a href="{{ route('logbook.photo', $viewing) }}" target="_blank" class="mt-2 block">
-                                <img src="{{ route('logbook.photo', $viewing) }}" alt="Foto kegiatan" class="max-h-72 w-full rounded-xl bg-slate-50 object-contain ring-1 ring-slate-200">
+                                <img src="{{ route('logbook.photo', $viewing) }}" alt="Dokumentasi logbook" class="max-h-72 w-full rounded-xl bg-slate-50 object-contain ring-1 ring-slate-200">
                             </a>
                         </div>
                     @endif
