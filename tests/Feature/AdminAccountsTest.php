@@ -17,7 +17,7 @@ class AdminAccountsTest extends TestCase
 
     public function test_unauthenticated_user_is_redirected_from_admin_form(): void
     {
-        $this->get(route('admin.settings.admins.create'))
+        $this->get(route('admin.admins.create'))
             ->assertRedirect(route('login'));
     }
 
@@ -32,7 +32,7 @@ class AdminAccountsTest extends TestCase
             ->set('password', 'password-baru')
             ->call('save')
             ->assertHasNoErrors()
-            ->assertRedirect(route('admin.settings'));
+            ->assertRedirect(route('admin.admins'));
 
         $createdAdmin = User::query()->where('email', 'admin.baru@example.com')->firstOrFail();
 
@@ -48,7 +48,7 @@ class AdminAccountsTest extends TestCase
         $this->assertDatabaseMissing('users', ['id' => $createdAdmin->id, 'role' => UserRole::Mahasiswa->value]);
 
         $this->actingAs($admin)
-            ->get(route('admin.settings'))
+            ->get(route('admin.admins'))
             ->assertOk()
             ->assertSee('Akun administrator berhasil dibuat.');
     }
@@ -105,7 +105,7 @@ class AdminAccountsTest extends TestCase
             ->set('is_active', false)
             ->call('save')
             ->assertHasNoErrors()
-            ->assertRedirect(route('admin.settings'));
+            ->assertRedirect(route('admin.admins'));
 
         $updatedAdmin = $target->fresh();
 
@@ -127,7 +127,7 @@ class AdminAccountsTest extends TestCase
             ->set('password', 'password-baru')
             ->call('save')
             ->assertHasNoErrors()
-            ->assertRedirect(route('admin.settings'));
+            ->assertRedirect(route('admin.admins'));
 
         $updatedAdmin = $target->fresh();
 
@@ -185,7 +185,7 @@ class AdminAccountsTest extends TestCase
         $student = User::factory()->mahasiswa()->create();
 
         $this->actingAs($admin)
-            ->get(route('admin.settings.admins.edit', $student))
+            ->get(route('admin.admins.edit', $student))
             ->assertNotFound();
     }
 
@@ -258,18 +258,29 @@ class AdminAccountsTest extends TestCase
             ->assertDontSee('Admin 00');
     }
 
-    public function test_settings_page_links_to_admin_form_and_lists_admins(): void
+    public function test_admin_accounts_page_links_to_admin_form_and_lists_admins(): void
+    {
+        $admin = User::factory()->admin()->create();
+
+        $this->actingAs($admin)
+            ->get(route('admin.admins'))
+            ->assertOk()
+            ->assertSee('Akun Administrator')
+            ->assertSee('Tambah Admin')
+            ->assertSee(route('admin.admins.create'), false)
+            ->assertSee(route('admin.admins.edit', $admin), false)
+            ->assertSee('wire:click="toggleActive('.$admin->id.')"', false)
+            ->assertDontSee('wire:click="toggleForm"', false);
+    }
+
+    public function test_settings_page_no_longer_lists_admin_accounts(): void
     {
         $admin = User::factory()->admin()->create();
 
         $this->actingAs($admin)
             ->get(route('admin.settings'))
             ->assertOk()
-            ->assertSee('Akun Administrator')
-            ->assertSee('Tambah Admin')
-            ->assertSee(route('admin.settings.admins.create'), false)
-            ->assertSee(route('admin.settings.admins.edit', $admin), false)
-            ->assertSee('wire:click="toggleActive('.$admin->id.')"', false)
-            ->assertDontSee('wire:click="toggleForm"', false);
+            ->assertDontSee('Tambah Admin')
+            ->assertDontSee(route('admin.admins.create'), false);
     }
 }

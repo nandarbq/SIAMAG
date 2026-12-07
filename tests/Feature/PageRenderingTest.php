@@ -33,6 +33,7 @@ class PageRenderingTest extends TestCase
             'admin.announcements',
             'admin.settings',
             'admin.reports',
+            'admin.admins',
         ];
 
         foreach ($routes as $route) {

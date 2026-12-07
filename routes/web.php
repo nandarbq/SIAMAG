@@ -15,6 +15,7 @@ use App\Livewire\Admin\Holidays\Index as HolidayIndex;
 use App\Livewire\Admin\Leaves\Index as LeaveIndex;
 use App\Livewire\Admin\Logbooks\Index as LogbookIndex;
 use App\Livewire\Admin\Reports\Index as ReportIndex;
+use App\Livewire\Admin\Settings\AdminAccounts;
 use App\Livewire\Admin\Settings\AdminForm;
 use App\Livewire\Admin\Settings\Index as SettingIndex;
 use App\Livewire\Admin\Students\Form as StudentForm;
@@ -87,15 +88,16 @@ Route::middleware(['auth', 'role:admin', 'active'])
 
         Route::get('/announcements', AnnouncementIndex::class)->name('announcements');
 
-        Route::get('/settings/admins/create', AdminForm::class)->name('settings.admins.create');
-        Route::get('/settings/admins/{admin}/edit', AdminForm::class)->name('settings.admins.edit');
-
         Route::get('/settings', SettingIndex::class)->name('settings');
 
         Route::get('/reports', ReportIndex::class)->name('reports');
         Route::get('/reports/excel', [ReportExportController::class, 'excel'])->name('reports.excel');
         Route::get('/reports/pdf', [ReportExportController::class, 'pdf'])->name('reports.pdf');
         Route::get('/reports/word', [ReportExportController::class, 'word'])->name('reports.word');
+
+        Route::get('/admins', AdminAccounts::class)->name('admins');
+        Route::get('/admins/create', AdminForm::class)->name('admins.create');
+        Route::get('/admins/{admin}/edit', AdminForm::class)->name('admins.edit');
     });
 
 Route::middleware(['auth', 'role:mahasiswa'])

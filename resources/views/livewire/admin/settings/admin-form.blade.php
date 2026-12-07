@@ -1,11 +1,11 @@
 <div class="mx-auto max-w-5xl space-y-6">
-    <div class="flex items-center gap-3">
-        <a href="{{ route('admin.settings') }}" class="btn-secondary px-2.5 py-2">
+    <div class="flex items-start gap-3">
+        <a href="{{ route('admin.admins') }}" class="btn-secondary shrink-0 px-2.5 py-2">
             <x-icon name="chevron-down" class="h-4 w-4 rotate-90" />
         </a>
-        <div>
-            <p class="text-xs font-bold uppercase tracking-[0.2em] text-brand-600">Pengaturan Sistem</p>
-            <h1 class="page-title mt-1">{{ $admin ? 'Ubah Administrator' : 'Tambah Administrator' }}</h1>
+        <div class="min-w-0">
+            <p class="text-xs font-bold uppercase tracking-[0.2em] text-brand-600">Manajemen Administrator</p>
+            <h1 class="page-title mt-1 break-words">{{ $admin ? 'Ubah Administrator' : 'Tambah Administrator' }}</h1>
             <p class="page-subtitle">
                 {{ $admin ? 'Perbarui data akun administrator yang dipilih.' : 'Buat akun administrator baru untuk mengelola sistem.' }}
             </p>
@@ -59,7 +59,7 @@
             </div>
 
             <div class="flex flex-col-reverse gap-3 border-t border-slate-100 px-5 py-4 sm:flex-row sm:justify-end">
-                <a href="{{ route('admin.settings') }}" class="btn-secondary w-full sm:w-auto">Batal</a>
+                <a href="{{ route('admin.admins') }}" class="btn-secondary w-full sm:w-auto">Batal</a>
                 <button type="submit" class="btn-primary w-full sm:w-auto" wire:loading.attr="disabled" wire:target="save">
                     <x-icon name="check-circle" class="h-4 w-4" />
                     <span wire:loading.remove wire:target="save">{{ $admin ? 'Simpan Perubahan' : 'Simpan Admin' }}</span>

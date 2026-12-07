@@ -5,7 +5,7 @@
             <h1 class="page-title mt-1">Laporan Magang</h1>
             <p class="page-subtitle">Rekap absensi dan logbook mahasiswa per bulan.</p>
         </div>
-        <div class="flex flex-wrap gap-2">
+        <div class="grid grid-cols-3 gap-2 sm:flex sm:flex-wrap">
             <a href="{{ route('admin.reports.excel', ['month' => $month, 'year' => $year, 'student_id' => $studentId]) }}" class="btn-secondary">
                 <x-icon name="download" class="h-4 w-4" />
                 Excel
@@ -42,7 +42,7 @@
         </div>
     </div>
 
-    <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+    <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
         @php
             $cards = [
                 ['label' => 'Mahasiswa', 'value' => $report['summary']['students'], 'tone' => 'brand', 'icon' => 'users'],
@@ -121,8 +121,50 @@
                 </div>
                 <span class="badge-slate">{{ $report['rows']->count() }} mahasiswa</span>
             </div>
-            <x-table-scroll-hint />
-            <div class="overflow-x-auto">
+            <div class="divide-y divide-slate-100 sm:hidden">
+                @forelse ($report['rows'] as $row)
+                    <div class="space-y-3 p-4">
+                        <div class="min-w-0">
+                            <p class="truncate text-sm font-semibold text-slate-800">{{ $row['name'] }}</p>
+                            <p class="truncate text-[11px] text-slate-400">{{ $row['nim'] }} · {{ $row['institution'] }}</p>
+                        </div>
+
+                        <div class="grid grid-cols-3 gap-2 rounded-xl bg-slate-50 px-3 py-2 text-center">
+                            <div>
+                                <p class="text-[10px] font-bold uppercase tracking-wide text-slate-400">Hadir</p>
+                                <p class="mt-0.5 text-sm font-bold text-emerald-600">{{ $row['hadir'] }}</p>
+                            </div>
+                            <div>
+                                <p class="text-[10px] font-bold uppercase tracking-wide text-slate-400">Telat</p>
+                                <p class="mt-0.5 text-sm font-bold text-amber-600">{{ $row['terlambat'] }}</p>
+                            </div>
+                            <div>
+                                <p class="text-[10px] font-bold uppercase tracking-wide text-slate-400">Izin/Sakit</p>
+                                <p class="mt-0.5 text-sm font-bold text-slate-700">{{ $row['izin'] + $row['sakit'] }}</p>
+                            </div>
+                            <div>
+                                <p class="text-[10px] font-bold uppercase tracking-wide text-slate-400">Alpha</p>
+                                <p class="mt-0.5 text-sm font-bold text-rose-600">{{ $row['alpha'] }}</p>
+                            </div>
+                            <div>
+                                <p class="text-[10px] font-bold uppercase tracking-wide text-slate-400">Logbook</p>
+                                <p class="mt-0.5 text-sm font-bold text-slate-700">{{ $row['logbook_total'] }}</p>
+                            </div>
+                            <div>
+                                <p class="text-[10px] font-bold uppercase tracking-wide text-slate-400">Kehadiran</p>
+                                <p class="mt-0.5 text-sm font-bold text-slate-700">{{ $row['percentage'] }}%</p>
+                            </div>
+                        </div>
+
+                        <div class="h-1.5 overflow-hidden rounded-full bg-slate-100">
+                            <div class="h-full rounded-full {{ $row['percentage'] >= 80 ? 'bg-emerald-500' : ($row['percentage'] >= 60 ? 'bg-amber-500' : 'bg-rose-500') }}" style="width: {{ min(100, $row['percentage']) }}%"></div>
+                        </div>
+                    </div>
+                @empty
+                    <div class="px-4 py-12 text-center text-sm text-slate-500">Belum ada data untuk periode ini.</div>
+                @endforelse
+            </div>
+            <div class="hidden overflow-x-auto sm:block">
                 <table class="min-w-full divide-y divide-slate-100">
                     <thead class="bg-slate-50/60">
                         <tr>

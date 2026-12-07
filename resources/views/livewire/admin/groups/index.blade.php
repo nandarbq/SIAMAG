@@ -29,8 +29,56 @@
                 <p class="text-xs text-slate-500">Buat kelompok baru agar mahasiswa bisa dikelompokkan.</p>
             </div>
         @else
-            <x-table-scroll-hint />
-            <div class="overflow-x-auto">
+            <div class="divide-y divide-slate-100 sm:hidden">
+                @foreach ($groups as $group)
+                    <div wire:key="group-card-{{ $group->id }}" class="space-y-3 p-4">
+                        <div class="flex items-start justify-between gap-3">
+                            <div class="min-w-0">
+                                <p class="truncate text-sm font-semibold text-slate-900">{{ $group->name }}</p>
+                                <div class="mt-1 flex flex-wrap items-center gap-1.5">
+                                    <span class="text-[11px] font-semibold uppercase tracking-wide text-slate-400">{{ $group->code }}</span>
+                                    @if ($group->is_individual)
+                                        <span class="badge-slate badge-compact">Mandiri</span>
+                                    @endif
+                                </div>
+                            </div>
+                            @if ($group->isCompleted())
+                                <span class="badge-amber badge-compact">Selesai</span>
+                            @elseif ($group->is_active)
+                                <span class="badge-green badge-compact">Aktif</span>
+                            @else
+                                <span class="badge-slate badge-compact">Nonaktif</span>
+                            @endif
+                        </div>
+
+                        <div class="rounded-xl bg-slate-50 px-3 py-2 text-xs">
+                            <p class="truncate font-medium text-slate-700">{{ $group->institution }}</p>
+                            <p class="mt-0.5 text-slate-500">{{ $group->periodLabel() }}</p>
+                            <p class="mt-1 font-semibold text-slate-600">{{ $group->students_count }} mahasiswa</p>
+                        </div>
+
+                        <div class="flex items-center gap-2">
+                            <button type="button" wire:click="$dispatch('show-group', { groupId: {{ $group->id }} })" class="btn-secondary btn-sm flex-1">Detail</button>
+                            <button type="button" wire:click="$dispatch('edit-group', { groupId: {{ $group->id }} })" class="btn-secondary btn-sm flex-1">Edit</button>
+                            <button
+                                type="button"
+                                @click="$dispatch('app-confirm', {
+                                    title: 'Hapus kelompok?',
+                                    message: @js('Kelompok '.$group->code.' akan dihapus permanen. Pastikan tidak ada anggota yang masih terdaftar.'),
+                                    confirmLabel: 'Hapus kelompok',
+                                    workingLabel: 'Menghapus...',
+                                    onConfirm: () => $wire.delete({{ $group->id }}),
+                                })"
+                                class="btn-ghost btn-sm text-rose-600"
+                                aria-label="Hapus kelompok"
+                            >
+                                <x-icon name="trash" class="h-4 w-4" />
+                            </button>
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+            <div class="hidden overflow-x-auto sm:block">
                 <table class="min-w-full divide-y divide-slate-100">
                     <thead class="bg-slate-50/60">
                         <tr>

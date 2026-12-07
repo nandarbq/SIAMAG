@@ -4,9 +4,13 @@ namespace App\Livewire\Admin\Settings;
 
 use App\Enums\UserRole;
 use App\Models\User;
+use Livewire\Attributes\Layout;
+use Livewire\Attributes\Title;
 use Livewire\Component;
 use Livewire\WithPagination;
 
+#[Layout('layouts.app')]
+#[Title('Akun Administrator')]
 class AdminAccounts extends Component
 {
     use WithPagination;

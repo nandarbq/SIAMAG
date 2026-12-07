@@ -78,8 +78,72 @@
                     <p class="text-xs text-slate-500">Coba ubah kata kunci atau tambah mahasiswa baru.</p>
                 </div>
             @else
-                <x-table-scroll-hint />
-                <div class="overflow-x-auto">
+                <div class="divide-y divide-slate-100 sm:hidden">
+                    @foreach ($students as $student)
+                        <div wire:key="student-card-{{ $student->id }}" class="space-y-3 p-4">
+                            <div class="flex items-start gap-3">
+                                <x-user-avatar :user="$student" size="sm" />
+                                <div class="min-w-0 flex-1">
+                                    <p class="truncate text-sm font-semibold text-slate-900">{{ $student->name }}</p>
+                                    <p class="text-[11px] text-slate-400">NIM {{ $student->maskedNim() ?? '-' }}</p>
+                                    <p class="mt-0.5 truncate text-xs text-slate-500">{{ $student->email }}</p>
+                                </div>
+                                <div class="shrink-0">
+                                    @if ($student->internProfile?->isCompleted())
+                                        <span class="badge-amber badge-compact">Selesai</span>
+                                    @elseif ($student->is_active)
+                                        <span class="badge-green badge-compact">Aktif</span>
+                                    @else
+                                        <span class="badge-slate badge-compact">Nonaktif</span>
+                                    @endif
+                                </div>
+                            </div>
+
+                            <div class="rounded-xl bg-slate-50 px-3 py-2">
+                                <p class="truncate text-xs font-medium text-slate-700">{{ $student->internProfile?->institution ?? 'Institusi belum diisi' }}</p>
+                                @if ($student->internProfile?->group)
+                                    <p class="mt-0.5 truncate text-[11px] text-slate-500">
+                                        {{ $student->internProfile->group->name }}
+                                        @if ($student->internProfile->group->is_individual)
+                                            · Mandiri
+                                        @endif
+                                    </p>
+                                @endif
+                            </div>
+
+                            @if ($student->internProfile)
+                                <div>
+                                    <p class="text-[11px] font-medium text-slate-600">
+                                        {{ $student->internProfile->start_date?->translatedFormat('d M Y') }}
+                                        <span class="text-slate-400">s.d.</span>
+                                        {{ $student->internProfile->end_date?->translatedFormat('d M Y') }}
+                                    </p>
+                                    <div class="mt-1.5 flex items-center gap-2">
+                                        <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100">
+                                            <div class="h-full rounded-full bg-brand-500" style="width: {{ $student->internProfile->progressPercent() }}%"></div>
+                                        </div>
+                                        <span class="text-[11px] font-semibold text-slate-500">{{ $student->internProfile->progressPercent() }}%</span>
+                                    </div>
+                                </div>
+                            @endif
+
+                            <div class="flex items-center gap-2">
+                                <a href="{{ route('admin.students.show', $student) }}" class="btn-secondary btn-sm flex-1">Detail</a>
+                                <a href="{{ route('admin.students.edit', $student) }}" class="btn-secondary btn-sm flex-1">Edit</a>
+                                <button
+                                    type="button"
+                                    wire:click="toggleActive({{ $student->id }})"
+                                    class="btn-ghost btn-sm"
+                                    title="{{ $student->is_active ? 'Nonaktifkan' : 'Aktifkan' }}"
+                                    aria-label="{{ $student->is_active ? 'Nonaktifkan' : 'Aktifkan' }}"
+                                >
+                                    <x-icon :name="$student->is_active ? 'lock' : 'check-circle'" class="h-4 w-4" />
+                                </button>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+                <div class="hidden overflow-x-auto sm:block">
                     <table class="min-w-full divide-y divide-slate-100">
                         <thead class="bg-slate-50/60">
                             <tr>

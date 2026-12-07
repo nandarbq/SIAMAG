@@ -9,7 +9,7 @@
             <h1 class="page-title mt-1">Pengumuman</h1>
             <p class="page-subtitle">Bagikan informasi penting kepada seluruh mahasiswa magang.</p>
         </div>
-        <button type="button" wire:click="openCreate" class="btn-primary">
+        <button type="button" wire:click="openCreate" class="btn-primary w-full sm:w-auto">
             <x-icon name="plus" class="h-4 w-4" />
             Buat Pengumuman
         </button>
@@ -48,8 +48,8 @@
 
                 <p class="mt-4 break-words text-sm leading-relaxed text-slate-600">{{ Str::limit($announcement->body, 220) }}</p>
 
-                <div class="mt-5 flex items-center justify-between border-t border-slate-100 pt-4">
-                    <button type="button" wire:click="toggleActive({{ $announcement->id }})" class="text-xs font-semibold text-brand-600 hover:text-brand-700">
+                <div class="mt-5 flex flex-col gap-3 border-t border-slate-100 pt-4 sm:flex-row sm:items-center sm:justify-between">
+                    <button type="button" wire:click="toggleActive({{ $announcement->id }})" class="text-left text-xs font-semibold text-brand-600 hover:text-brand-700">
                         {{ $announcement->is_active ? 'Nonaktifkan' : 'Aktifkan' }}
                     </button>
                     <div class="flex gap-1">
@@ -84,8 +84,8 @@
     </div>
 
     @if ($showForm)
-        <div class="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/50 p-4 backdrop-blur-sm sm:items-center">
-            <div class="max-h-[calc(100dvh-2rem)] w-full max-w-xl animate-fade-up overflow-y-auto overscroll-contain rounded-3xl bg-white p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] shadow-2xl">
+        <div class="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/50 p-0 backdrop-blur-sm sm:items-center sm:p-4">
+            <div class="max-h-[calc(100dvh-1rem)] w-full max-w-xl animate-fade-up overflow-y-auto overscroll-contain rounded-t-3xl bg-white p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl sm:max-h-[calc(100dvh-2rem)] sm:rounded-3xl sm:p-6">
                 <div class="flex items-start justify-between gap-4">
                     <div>
                         <h2 class="text-lg font-bold text-slate-900">{{ $editingId ? 'Edit Pengumuman' : 'Buat Pengumuman' }}</h2>
@@ -115,9 +115,9 @@
                         </span>
                     </label>
 
-                    <div class="flex justify-end gap-2 pt-2">
-                        <button type="button" wire:click="closeForm" class="btn-secondary">Batal</button>
-                        <button type="submit" class="btn-primary">Simpan</button>
+                    <div class="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
+                        <button type="button" wire:click="closeForm" class="btn-secondary w-full sm:w-auto">Batal</button>
+                        <button type="submit" class="btn-primary w-full sm:w-auto">Simpan</button>
                     </div>
                 </form>
             </div>

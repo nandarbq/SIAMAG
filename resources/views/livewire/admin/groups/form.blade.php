@@ -1,16 +1,16 @@
 <div class="mx-auto max-w-4xl space-y-4">
     @unless ($inModal)
-        <div class="flex items-center gap-3">
+        <div class="flex items-start gap-3">
             @if ($embedded)
-                <button type="button" wire:click="$dispatch('back-to-groups')" class="btn-secondary px-2.5 py-2">
+                <button type="button" wire:click="$dispatch('back-to-groups')" class="btn-secondary shrink-0 px-2.5 py-2">
                     <x-icon name="chevron-down" class="h-4 w-4 rotate-90" />
                 </button>
             @else
-                <a href="{{ route('admin.groups') }}" class="btn-secondary px-2.5 py-2">
+                <a href="{{ route('admin.groups') }}" class="btn-secondary shrink-0 px-2.5 py-2">
                     <x-icon name="chevron-down" class="h-4 w-4 rotate-90" />
                 </a>
             @endif
-            <div>
+            <div class="min-w-0">
                 <p class="text-[11px] font-bold uppercase tracking-wide text-brand-600">Kelompok</p>
                 <h2 class="text-lg font-bold text-slate-900">{{ $group ? 'Edit kelompok' : 'Tambah kelompok' }}</h2>
             </div>

@@ -120,7 +120,7 @@
         </div>
     </section>
 
-    <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <section class="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         @php
             $stats = [
                 ['label' => 'Mahasiswa Aktif', 'value' => $totalStudents, 'icon' => 'users', 'tone' => 'bg-brand-50 text-brand-600', 'hint' => 'Terdaftar di sistem'],
@@ -248,8 +248,23 @@
                 </div>
                 <a href="{{ route('admin.attendances') }}" class="btn-secondary btn-sm">Semua</a>
             </div>
-            <x-table-scroll-hint />
-            <div class="overflow-x-auto">
+            <div class="divide-y divide-slate-100 sm:hidden">
+                @forelse ($recentAttendances as $attendance)
+                    <div class="flex items-center gap-3 px-4 py-3">
+                        <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-xs font-bold text-brand-700">
+                            {{ strtoupper(substr($attendance->user?->name ?? '?', 0, 1)) }}
+                        </span>
+                        <div class="min-w-0 flex-1">
+                            <p class="truncate text-sm font-semibold text-slate-800">{{ $attendance->user?->name ?? '-' }}</p>
+                            <p class="mt-0.5 text-[11px] text-slate-400">{{ $attendance->date?->translatedFormat('d M Y') }} · {{ $attendance->check_in_at?->format('H:i') ?? '-' }}</p>
+                        </div>
+                        <x-attendance-status-admin :status="$attendance->status" />
+                    </div>
+                @empty
+                    <p class="px-4 py-10 text-center text-sm text-slate-500">Belum ada data absensi.</p>
+                @endforelse
+            </div>
+            <div class="hidden overflow-x-auto sm:block">
                 <table class="min-w-full divide-y divide-slate-100">
                     <thead class="bg-slate-50/60">
                         <tr>

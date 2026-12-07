@@ -150,7 +150,28 @@ class StudentFormTest extends TestCase
             ->assertHasErrors(['email', 'nim']);
     }
 
-    public function test_admin_can_update_a_student_without_resetting_password(): void
+    public function test_password_is_required_when_creating_a_student(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $group = InternGroup::factory()->create();
+
+        Livewire::actingAs($admin)
+            ->test(StudentForm::class)
+            ->set('name', 'Budi Santoso')
+            ->set('email', 'budi@example.com')
+            ->set('nim', '20260009')
+            ->set('intern_group_id', $group->id)
+            ->set('major', 'Teknik Informatika')
+            ->set('semester', '6')
+            ->set('start_date', '2026-11-01')
+            ->set('end_date', '2026-12-31')
+            ->call('save')
+            ->assertHasErrors(['password' => 'required']);
+
+        $this->assertDatabaseMissing('users', ['email' => 'budi@example.com']);
+    }
+
+    public function test_editing_a_student_does_not_require_password(): void
     {
         $admin = User::factory()->admin()->create();
         $group = InternGroup::factory()->create([
@@ -176,6 +197,68 @@ class StudentFormTest extends TestCase
             ->assertRedirect(route('admin.students'));
 
         $this->assertSame('5', $student->fresh()->internProfile->semester);
+        $this->assertTrue(Hash::check('old-password', $student->fresh()->password));
+    }
+
+    public function test_admin_can_reset_student_password_from_edit_form(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $group = InternGroup::factory()->create([
+            'institution' => 'Universitas Jember',
+            'start_date' => Carbon::parse('2026-11-01'),
+            'end_date' => Carbon::parse('2026-12-31'),
+        ]);
+        $student = User::factory()->mahasiswa()->create(['password' => 'old-password']);
+        $student->internProfile()->create([
+            'intern_group_id' => $group->id,
+            'institution' => 'Universitas Jember',
+            'major' => 'Sistem Informasi',
+            'semester' => '4',
+            'start_date' => Carbon::parse('2026-11-01'),
+            'end_date' => Carbon::parse('2026-12-31'),
+        ]);
+
+        Livewire::actingAs($admin)
+            ->test(StudentForm::class, ['user' => $student])
+            ->call('openResetPassword')
+            ->assertSet('resetPasswordModalOpen', true)
+            ->set('new_password', 'new-password')
+            ->set('new_password_confirmation', 'new-password')
+            ->call('resetPassword')
+            ->assertHasNoErrors()
+            ->assertSet('resetPasswordModalOpen', false)
+            ->assertSet('passwordNotice', 'Password mahasiswa berhasil direset.');
+
+        $this->assertTrue(Hash::check('new-password', $student->fresh()->password));
+    }
+
+    public function test_reset_password_requires_matching_confirmation(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $group = InternGroup::factory()->create([
+            'institution' => 'Universitas Jember',
+            'start_date' => Carbon::parse('2026-11-01'),
+            'end_date' => Carbon::parse('2026-12-31'),
+        ]);
+        $student = User::factory()->mahasiswa()->create(['password' => 'old-password']);
+        $student->internProfile()->create([
+            'intern_group_id' => $group->id,
+            'institution' => 'Universitas Jember',
+            'major' => 'Sistem Informasi',
+            'semester' => '4',
+            'start_date' => Carbon::parse('2026-11-01'),
+            'end_date' => Carbon::parse('2026-12-31'),
+        ]);
+
+        Livewire::actingAs($admin)
+            ->test(StudentForm::class, ['user' => $student])
+            ->call('openResetPassword')
+            ->set('new_password', 'new-password')
+            ->set('new_password_confirmation', 'wrong-password')
+            ->call('resetPassword')
+            ->assertHasErrors(['new_password' => 'confirmed'])
+            ->assertSet('resetPasswordModalOpen', true);
+
         $this->assertTrue(Hash::check('old-password', $student->fresh()->password));
     }
 

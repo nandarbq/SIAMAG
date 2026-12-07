@@ -23,6 +23,14 @@ class Form extends Component
 
     public string $password = '';
 
+    public bool $resetPasswordModalOpen = false;
+
+    public string $new_password = '';
+
+    public string $new_password_confirmation = '';
+
+    public string $passwordNotice = '';
+
     public string $nim = '';
 
     public string $phone = '';
@@ -222,6 +230,42 @@ class Form extends Component
             : 'Akun mahasiswa berhasil ditambahkan.');
 
         return redirect()->route('admin.students');
+    }
+
+    public function openResetPassword(): void
+    {
+        $this->passwordNotice = '';
+        $this->reset(['new_password', 'new_password_confirmation']);
+        $this->resetValidation(['new_password', 'new_password_confirmation']);
+        $this->resetPasswordModalOpen = true;
+    }
+
+    public function closeResetPassword(): void
+    {
+        $this->resetPasswordModalOpen = false;
+        $this->reset(['new_password', 'new_password_confirmation']);
+        $this->resetValidation(['new_password', 'new_password_confirmation']);
+    }
+
+    public function resetPassword(): void
+    {
+        if (! $this->user) {
+            return;
+        }
+
+        $validated = $this->validate([
+            'new_password' => ['required', 'string', 'min:8', 'confirmed'],
+        ], [
+            'new_password.required' => 'Password baru wajib diisi.',
+            'new_password.min' => 'Password minimal 8 karakter.',
+            'new_password.confirmed' => 'Konfirmasi password tidak cocok.',
+        ]);
+
+        $this->user->update(['password' => $validated['new_password']]);
+
+        $this->resetPasswordModalOpen = false;
+        $this->reset(['new_password', 'new_password_confirmation']);
+        $this->passwordNotice = 'Password mahasiswa berhasil direset.';
     }
 
     public function render()

@@ -178,9 +178,9 @@
         <div class="fixed inset-0 z-50 overflow-y-auto overscroll-contain" role="dialog" aria-modal="true">
             <div class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm" wire:click="closeModal"></div>
 
-            <div class="relative flex min-h-full items-start justify-center p-4 py-6 sm:items-center sm:p-4">
-                <div class="w-full max-w-xl overflow-hidden rounded-3xl bg-white shadow-2xl ring-1 ring-slate-900/5">
-                    <div class="flex items-center justify-between border-b border-slate-100 px-6 py-5">
+            <div class="relative flex min-h-full items-end justify-center p-0 py-6 sm:items-center sm:p-4">
+                <div class="w-full max-w-xl overflow-hidden rounded-t-3xl bg-white shadow-2xl ring-1 ring-slate-900/5 sm:rounded-3xl">
+                    <div class="flex items-center justify-between border-b border-slate-100 px-5 py-4 sm:px-6 sm:py-5">
                         <div>
                             <h2 class="text-lg font-bold text-slate-900">Ajukan Izin atau Sakit</h2>
                             <p class="mt-0.5 text-xs text-slate-500">Pengajuan langsung dicatat tanpa persetujuan admin.</p>
@@ -190,7 +190,7 @@
                         </button>
                     </div>
 
-                    <form wire:submit="submit" class="space-y-5 p-6">
+                    <form wire:submit="submit" class="space-y-5 p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-6">
                         <div>
                             <label class="form-label">Jenis Pengajuan</label>
                             <div class="grid grid-cols-2 gap-2">

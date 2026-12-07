@@ -9,13 +9,13 @@
             <h1 class="page-title mt-1">Hari Libur</h1>
             <p class="page-subtitle">Atur hari libur nasional dan cuti bersama untuk perhitungan absensi.</p>
         </div>
-        <div class="flex flex-wrap items-center gap-2">
+        <div class="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
             <button
                 type="button"
                 wire:click="sync"
                 wire:loading.attr="disabled"
                 wire:target="sync"
-                class="btn-secondary"
+                class="btn-secondary w-full sm:w-auto"
             >
                 <span wire:loading.class="animate-spin" wire:target="sync">
                     <x-icon name="refresh" class="h-4 w-4" />
@@ -23,7 +23,7 @@
                 <span wire:loading.remove wire:target="sync">Sinkronkan</span>
                 <span wire:loading wire:target="sync">Menyinkronkan...</span>
             </button>
-            <button type="button" wire:click="openCreate" class="btn-primary">
+            <button type="button" wire:click="openCreate" class="btn-primary w-full sm:w-auto">
                 <x-icon name="plus" class="h-4 w-4" />
                 Tambah Hari Libur
             </button>
@@ -98,8 +98,8 @@
     </div>
 
     @if ($showForm)
-        <div class="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/50 p-4 backdrop-blur-sm sm:items-center">
-            <div class="max-h-[calc(100dvh-2rem)] w-full max-w-md animate-fade-up overflow-y-auto overscroll-contain rounded-3xl bg-white p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] shadow-2xl">
+        <div class="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/50 p-0 backdrop-blur-sm sm:items-center sm:p-4">
+            <div class="max-h-[calc(100dvh-1rem)] w-full max-w-md animate-fade-up overflow-y-auto overscroll-contain rounded-t-3xl bg-white p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl sm:max-h-[calc(100dvh-2rem)] sm:rounded-3xl sm:p-6">
                 <div class="flex items-start justify-between gap-4">
                     <div>
                         <h2 class="text-lg font-bold text-slate-900">{{ $editingId ? 'Edit Hari Libur' : 'Tambah Hari Libur' }}</h2>
@@ -121,9 +121,9 @@
                         <input wire:model="name" type="text" class="input" placeholder="Contoh: Hari Kemerdekaan RI">
                         @error('name') <p class="mt-1.5 text-xs font-medium text-rose-600">{{ $message }}</p> @enderror
                     </div>
-                    <div class="flex justify-end gap-2 pt-2">
-                        <button type="button" wire:click="closeForm" class="btn-secondary">Batal</button>
-                        <button type="submit" class="btn-primary">Simpan</button>
+                    <div class="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
+                        <button type="button" wire:click="closeForm" class="btn-secondary w-full sm:w-auto">Batal</button>
+                        <button type="submit" class="btn-primary w-full sm:w-auto">Simpan</button>
                     </div>
                 </form>
             </div>

@@ -8,6 +8,7 @@
         ['label' => 'Logbook', 'route' => 'admin.logbooks', 'icon' => 'book'],
         ['label' => 'Izin & Sakit', 'route' => 'admin.leaves', 'icon' => 'calendar'],
         ['label' => 'Laporan', 'route' => 'admin.reports', 'icon' => 'chart'],
+        ['label' => 'Akun Administrator', 'route' => 'admin.admins', 'icon' => 'shield'],
     ];
 
     $adminSettings = [

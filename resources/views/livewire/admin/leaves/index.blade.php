@@ -27,8 +27,38 @@
     </div>
 
     <div class="card overflow-hidden">
-        <x-table-scroll-hint />
-        <div class="overflow-x-auto">
+        <div class="divide-y divide-slate-100 sm:hidden">
+            @forelse ($leaves as $leave)
+                <div wire:key="leave-card-{{ $leave->id }}" class="space-y-3 p-4">
+                    <div class="flex items-start justify-between gap-3">
+                        <div class="min-w-0">
+                            <p class="truncate text-sm font-semibold text-slate-800">{{ $leave->user?->name ?? '-' }}</p>
+                            <p class="text-[11px] text-slate-400">NIM {{ $leave->user?->nim ?: '-' }}</p>
+                        </div>
+                        <span class="shrink-0 {{ $leave->type === \App\Enums\LeaveType::Izin ? 'badge-blue' : 'badge-amber' }}">{{ $leave->type->label() }}</span>
+                    </div>
+
+                    <div class="rounded-xl bg-slate-50 px-3 py-2 text-xs">
+                        <p class="font-medium text-slate-700">{{ $leave->periodLabel() }}</p>
+                        <p class="mt-0.5 text-slate-400">{{ $leave->isOngoing() ? 'Berlangsung' : $leave->totalDays().' hari' }}</p>
+                    </div>
+
+                    <p class="text-xs leading-relaxed text-slate-600">{{ $leave->reason }}</p>
+
+                    <button type="button" wire:click="openReview({{ $leave->id }})" class="btn-secondary btn-sm w-full">
+                        <x-icon name="eye" class="h-4 w-4" />
+                        Lihat detail
+                    </button>
+                </div>
+            @empty
+                <div class="px-4 py-12 text-center">
+                    <x-icon name="calendar" class="mx-auto h-10 w-10 text-slate-300" />
+                    <p class="mt-2 text-sm font-semibold text-slate-600">Tidak ada pengajuan</p>
+                    <p class="mt-1 text-xs text-slate-500">Belum ada pengajuan tercatat pada filter yang dipilih.</p>
+                </div>
+            @endforelse
+        </div>
+        <div class="hidden overflow-x-auto sm:block">
             <table class="min-w-full divide-y divide-slate-100">
                 <thead class="bg-slate-50/60">
                     <tr>
@@ -90,8 +120,8 @@
     </div>
 
     @if ($reviewing)
-        <div class="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/50 p-4 backdrop-blur-sm sm:items-center">
-            <div class="max-h-[calc(100dvh-2rem)] w-full max-w-lg animate-fade-up overflow-y-auto overscroll-contain rounded-3xl bg-white p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] shadow-2xl">
+        <div class="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/50 p-0 backdrop-blur-sm sm:items-center sm:p-4">
+            <div class="max-h-[calc(100dvh-1rem)] w-full max-w-lg animate-fade-up overflow-y-auto overscroll-contain rounded-t-3xl bg-white p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl sm:max-h-[calc(100dvh-2rem)] sm:rounded-3xl sm:p-6">
                 <div class="flex items-start justify-between gap-4">
                     <div>
                         <h2 class="text-lg font-bold text-slate-900">Detail Pengajuan</h2>

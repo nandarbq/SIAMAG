@@ -1,21 +1,21 @@
 <div class="space-y-6">
     <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-        <div class="flex items-start gap-3">
-            <a href="{{ route('admin.students') }}" class="btn-secondary mt-0.5 px-2.5 py-2">
+        <div class="flex min-w-0 items-start gap-3">
+            <a href="{{ route('admin.students') }}" class="btn-secondary mt-0.5 shrink-0 px-2.5 py-2">
                 <x-icon name="chevron-down" class="h-4 w-4 rotate-90" />
             </a>
-            <div>
+            <div class="min-w-0">
                 <p class="text-xs font-bold uppercase tracking-[0.2em] text-brand-600">Profil Mahasiswa</p>
-                <h1 class="page-title mt-1">{{ $student->name }}</h1>
-                <p class="page-subtitle">{{ $student->email }} · NIM {{ $student->maskedNim() ?? '-' }}</p>
+                <h1 class="page-title mt-1 break-words">{{ $student->name }}</h1>
+                <p class="page-subtitle break-words">{{ $student->email }} · NIM {{ $student->maskedNim() ?? '-' }}</p>
             </div>
         </div>
-        <div class="flex flex-wrap gap-2">
-            <button type="button" wire:click="toggleActive" class="btn-secondary">
+        <div class="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+            <button type="button" wire:click="toggleActive" class="btn-secondary w-full sm:w-auto">
                 <x-icon :name="$student->is_active ? 'lock' : 'check-circle'" class="h-4 w-4" />
                 {{ $student->is_active ? 'Nonaktifkan' : 'Aktifkan' }}
             </button>
-            <a href="{{ route('admin.students.edit', $student) }}" class="btn-primary">
+            <a href="{{ route('admin.students.edit', $student) }}" class="btn-primary w-full sm:w-auto">
                 <x-icon name="pencil" class="h-4 w-4" />
                 Edit Profil
             </a>
@@ -129,8 +129,20 @@
                 </div>
                 <a href="{{ route('admin.attendances') }}" class="btn-secondary btn-sm">Semua</a>
             </div>
-            <x-table-scroll-hint />
-            <div class="overflow-x-auto">
+            <div class="divide-y divide-slate-100 sm:hidden">
+                @forelse ($attendances as $attendance)
+                    <div class="flex items-center justify-between gap-3 px-4 py-3">
+                        <div class="min-w-0">
+                            <p class="text-sm font-semibold text-slate-700">{{ $attendance->date?->translatedFormat('d M Y') }}</p>
+                            <p class="mt-0.5 text-[11px] text-slate-400">Masuk {{ $attendance->check_in_at?->format('H:i') ?? '-' }} · Pulang {{ $attendance->check_out_at?->format('H:i') ?? '-' }}</p>
+                        </div>
+                        <x-attendance-status-admin :status="$attendance->status" />
+                    </div>
+                @empty
+                    <p class="px-4 py-10 text-center text-sm text-slate-500">Belum ada absensi.</p>
+                @endforelse
+            </div>
+            <div class="hidden overflow-x-auto sm:block">
                 <table class="min-w-full divide-y divide-slate-100">
                     <thead class="bg-slate-50/60">
                         <tr>
@@ -221,7 +233,7 @@
                     workingLabel: 'Menghapus...',
                     onConfirm: () => $wire.delete(),
                 })"
-                class="btn-danger"
+                class="btn-danger w-full sm:w-auto"
             >
                 <x-icon name="trash" class="h-4 w-4" />
                 Hapus Mahasiswa

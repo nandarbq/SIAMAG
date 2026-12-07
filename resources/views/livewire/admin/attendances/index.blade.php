@@ -9,7 +9,7 @@
             <h1 class="page-title mt-1">Data Absensi</h1>
             <p class="page-subtitle">Pantau kehadiran mahasiswa, lokasi, dan foto selfie absensi.</p>
         </div>
-        <a href="{{ route('admin.reports') }}" class="btn-primary">
+        <a href="{{ route('admin.reports') }}" class="btn-primary w-full sm:w-auto">
             <x-icon name="download" class="h-4 w-4" />
             Laporan & Ekspor
         </a>
@@ -47,8 +47,82 @@
     </div>
 
     <div class="card overflow-hidden">
-        <x-table-scroll-hint />
-        <div class="overflow-x-auto">
+        <div class="divide-y divide-slate-100 sm:hidden">
+            @forelse ($attendances as $attendance)
+                <div wire:key="attendance-card-{{ $attendance->id }}" class="space-y-3 p-4">
+                    <div class="flex items-start justify-between gap-3">
+                        <div class="flex min-w-0 items-center gap-2.5">
+                            <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-xs font-bold text-brand-700">
+                                {{ strtoupper(substr($attendance->user?->name ?? '?', 0, 1)) }}
+                            </span>
+                            <div class="min-w-0">
+                                <p class="truncate text-sm font-semibold text-slate-800">{{ $attendance->user?->name ?? '-' }}</p>
+                                <p class="text-[11px] text-slate-400">NIM {{ $attendance->user?->nim ?: '-' }}</p>
+                            </div>
+                        </div>
+                        <x-attendance-status-admin :status="$attendance->status" />
+                    </div>
+
+                    <div class="flex items-center justify-between gap-3">
+                        <p class="text-xs font-medium text-slate-600">{{ $attendance->date?->translatedFormat('d M Y') }}</p>
+                        <div class="flex gap-1.5">
+                            @if ($attendance->check_in_photo)
+                                <a href="{{ route('attendance.photo', [$attendance, 'in']) }}" target="_blank" class="h-9 w-9 overflow-hidden rounded-lg ring-1 ring-slate-200">
+                                    <img src="{{ route('attendance.photo', [$attendance, 'in']) }}" alt="Selfie masuk" class="h-full w-full object-cover">
+                                </a>
+                            @endif
+                            @if ($attendance->check_out_photo)
+                                <a href="{{ route('attendance.photo', [$attendance, 'out']) }}" target="_blank" class="h-9 w-9 overflow-hidden rounded-lg ring-1 ring-slate-200">
+                                    <img src="{{ route('attendance.photo', [$attendance, 'out']) }}" alt="Selfie pulang" class="h-full w-full object-cover">
+                                </a>
+                            @endif
+                            @if (! $attendance->check_in_photo && ! $attendance->check_out_photo)
+                                <span class="text-xs text-slate-400">Tanpa foto</span>
+                            @endif
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2 rounded-xl bg-slate-50 px-3 py-2 text-xs">
+                        <div>
+                            <p class="text-[10px] font-bold uppercase tracking-wide text-slate-400">Masuk</p>
+                            <p class="mt-0.5 font-semibold text-slate-700">{{ $attendance->check_in_at?->format('H:i') ?? '-' }}</p>
+                        </div>
+                        <div>
+                            <p class="text-[10px] font-bold uppercase tracking-wide text-slate-400">Pulang</p>
+                            <p class="mt-0.5 font-semibold text-slate-700">{{ $attendance->check_out_at?->format('H:i') ?? '-' }}</p>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap gap-2 text-[11px] text-slate-500">
+                        <span class="inline-flex items-center gap-1">
+                            <x-icon name="map-pin" class="h-3.5 w-3.5 text-slate-400" />
+                            {{ $attendance->check_in_distance !== null ? $attendance->check_in_distance.' m' : 'Lokasi -' }}
+                        </span>
+                        @if ($attendance->early_leave_minutes > 0)
+                            <span class="font-medium text-amber-600">Pulang lebih awal {{ $attendance->early_leave_duration }}</span>
+                        @endif
+                    </div>
+
+                    <div class="flex items-center gap-2">
+                        <button type="button" wire:click="openDetail({{ $attendance->id }})" class="btn-secondary btn-sm flex-1">
+                            <x-icon name="eye" class="h-4 w-4" />
+                            Detail
+                        </button>
+                        <button type="button" wire:click="openCorrect({{ $attendance->id }})" class="btn-secondary btn-sm flex-1">
+                            <x-icon name="pencil" class="h-4 w-4" />
+                            Koreksi
+                        </button>
+                    </div>
+                </div>
+            @empty
+                <div class="px-4 py-12 text-center">
+                    <x-icon name="clipboard-check" class="mx-auto h-10 w-10 text-slate-300" />
+                    <p class="mt-2 text-sm font-semibold text-slate-600">Tidak ada data absensi</p>
+                    <p class="mt-1 text-xs text-slate-500">Ubah filter tanggal atau status untuk melihat data lain.</p>
+                </div>
+            @endforelse
+        </div>
+        <div class="hidden overflow-x-auto sm:block">
             <table class="min-w-full divide-y divide-slate-100">
                 <thead class="bg-slate-50/60">
                     <tr>
@@ -169,8 +243,8 @@
                 ],
             ];
         @endphp
-        <div class="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/50 p-4 backdrop-blur-sm sm:items-center">
-            <div class="max-h-[calc(100dvh-2rem)] w-full max-w-2xl animate-fade-up overflow-y-auto overscroll-contain rounded-3xl bg-white p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] shadow-2xl">
+        <div class="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/50 p-0 backdrop-blur-sm sm:items-center sm:p-4">
+            <div class="max-h-[calc(100dvh-1rem)] w-full max-w-2xl animate-fade-up overflow-y-auto overscroll-contain rounded-t-3xl bg-white p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl sm:max-h-[calc(100dvh-2rem)] sm:rounded-3xl sm:p-6">
                 <div class="flex items-start justify-between gap-4">
                     <div>
                         <h2 class="text-lg font-bold text-slate-900">Detail Absensi</h2>
@@ -261,9 +335,9 @@
                     <p class="mt-1.5 text-sm text-slate-700">{{ $viewing->note ?: 'Tidak ada catatan.' }}</p>
                 </div>
 
-                <div class="mt-5 flex justify-end gap-2">
-                    <button type="button" wire:click="closeDetail" class="btn-secondary">Tutup</button>
-                    <button type="button" wire:click="openCorrect({{ $viewing->id }})" class="btn-primary">
+                <div class="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                    <button type="button" wire:click="closeDetail" class="btn-secondary w-full sm:w-auto">Tutup</button>
+                    <button type="button" wire:click="openCorrect({{ $viewing->id }})" class="btn-primary w-full sm:w-auto">
                         <x-icon name="pencil" class="h-4 w-4" />
                         Koreksi Absensi
                     </button>
@@ -273,8 +347,8 @@
     @endif
 
     @if ($editingId)
-        <div class="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/50 p-4 backdrop-blur-sm sm:items-center">
-            <div class="max-h-[calc(100dvh-2rem)] w-full max-w-lg animate-fade-up overflow-y-auto overscroll-contain rounded-3xl bg-white p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] shadow-2xl">
+        <div class="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/50 p-0 backdrop-blur-sm sm:items-center sm:p-4">
+            <div class="max-h-[calc(100dvh-1rem)] w-full max-w-lg animate-fade-up overflow-y-auto overscroll-contain rounded-t-3xl bg-white p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl sm:max-h-[calc(100dvh-2rem)] sm:rounded-3xl sm:p-6">
                 <div class="flex items-start justify-between gap-4">
                     <div>
                         <h2 class="text-lg font-bold text-slate-900">Koreksi Absensi</h2>
@@ -315,9 +389,9 @@
                         @error('editNote') <p class="mt-1.5 text-xs font-medium text-rose-600">{{ $message }}</p> @enderror
                     </div>
 
-                    <div class="flex justify-end gap-2 pt-2">
-                        <button type="button" wire:click="closeCorrect" class="btn-secondary">Batal</button>
-                        <button type="submit" class="btn-primary">
+                    <div class="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
+                        <button type="button" wire:click="closeCorrect" class="btn-secondary w-full sm:w-auto">Batal</button>
+                        <button type="submit" class="btn-primary w-full sm:w-auto">
                             <x-icon name="check-circle" class="h-4 w-4" />
                             Simpan Koreksi
                         </button>

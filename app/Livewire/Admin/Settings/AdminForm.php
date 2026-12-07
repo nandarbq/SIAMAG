@@ -68,7 +68,7 @@ class AdminForm extends Component
 
         session()->flash('success', $message);
 
-        return redirect()->route('admin.settings');
+        return redirect()->route('admin.admins');
     }
 
     public function render()

@@ -25,8 +25,41 @@
     </div>
 
     <div class="card overflow-hidden">
-        <x-table-scroll-hint />
-        <div class="overflow-x-auto">
+        <div class="divide-y divide-slate-100 sm:hidden">
+            @forelse ($logbooks as $logbook)
+                <div wire:key="logbook-card-{{ $logbook->id }}" class="space-y-3 p-4">
+                    <div class="flex items-start justify-between gap-3">
+                        <div class="min-w-0">
+                            <p class="truncate text-sm font-semibold text-slate-800">{{ $logbook->user?->name ?? '-' }}</p>
+                            <p class="text-[11px] text-slate-400">NIM {{ $logbook->user?->nim ?: '-' }}</p>
+                        </div>
+                        <span class="shrink-0 text-xs font-medium text-slate-500">{{ $logbook->date?->translatedFormat('d M Y') }}</span>
+                    </div>
+
+                    <div class="rounded-xl bg-slate-50 px-3 py-2">
+                        <p class="text-sm font-medium text-slate-700">{{ $logbook->activity }}</p>
+                        @if ($logbook->attachment_path)
+                            <a href="{{ route('logbook.photo', $logbook) }}" target="_blank" class="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-brand-600 hover:text-brand-700">
+                                <x-icon name="camera" class="h-3.5 w-3.5" />
+                                Lihat dokumentasi
+                            </a>
+                        @endif
+                    </div>
+
+                    <button type="button" wire:click="openDetail({{ $logbook->id }})" class="btn-secondary btn-sm w-full">
+                        <x-icon name="eye" class="h-4 w-4" />
+                        Lihat detail
+                    </button>
+                </div>
+            @empty
+                <div class="px-4 py-12 text-center">
+                    <x-icon name="book" class="mx-auto h-10 w-10 text-slate-300" />
+                    <p class="mt-2 text-sm font-semibold text-slate-600">Tidak ada logbook</p>
+                    <p class="mt-1 text-xs text-slate-500">Belum ada data pada filter yang dipilih.</p>
+                </div>
+            @endforelse
+        </div>
+        <div class="hidden overflow-x-auto sm:block">
             <table class="min-w-full divide-y divide-slate-100">
                 <thead class="bg-slate-50/60">
                     <tr>
@@ -85,9 +118,9 @@
     </div>
 
     @if ($viewing)
-        <div class="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/50 p-4 backdrop-blur-sm sm:items-center">
-            <div class="max-h-[calc(100dvh-2rem)] w-full max-w-2xl animate-fade-up overflow-y-auto overscroll-contain rounded-3xl bg-white pb-[env(safe-area-inset-bottom)] shadow-2xl">
-                <div class="flex items-start justify-between gap-4 border-b border-slate-100 p-6">
+        <div class="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/50 p-0 backdrop-blur-sm sm:items-center sm:p-4">
+            <div class="max-h-[calc(100dvh-1rem)] w-full max-w-2xl animate-fade-up overflow-y-auto overscroll-contain rounded-t-3xl bg-white pb-[env(safe-area-inset-bottom)] shadow-2xl sm:max-h-[calc(100dvh-2rem)] sm:rounded-3xl">
+                <div class="flex items-start justify-between gap-4 border-b border-slate-100 p-5 sm:p-6">
                     <div>
                         <span class="text-xs text-slate-400">{{ $viewing->date?->translatedFormat('l, d F Y') }}</span>
                         <h2 class="mt-2 text-lg font-bold text-slate-900">{{ $viewing->user?->name }}</h2>
@@ -98,7 +131,7 @@
                     </button>
                 </div>
 
-                <div class="space-y-5 p-6">
+                <div class="space-y-5 p-5 sm:p-6">
                     <div>
                         <p class="text-[11px] font-bold uppercase tracking-wide text-slate-400">Aktivitas</p>
                         <p class="mt-1 break-words text-sm font-semibold text-slate-900">{{ $viewing->activity }}</p>
