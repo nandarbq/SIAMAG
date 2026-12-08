@@ -179,6 +179,8 @@ class AttendanceService
                 : 0;
         }
 
+        $usesTimes = in_array($status, [AttendanceStatus::Hadir, AttendanceStatus::Terlambat], true);
+
         $attendance->update([
             'status' => $status,
             'note' => $data['note'] ?? null,
@@ -186,6 +188,18 @@ class AttendanceService
             'check_out_at' => $checkOutAt,
             'late_minutes' => $lateMinutes,
             'early_leave_minutes' => $earlyLeaveMinutes,
+            'check_in_photo' => $usesTimes ? $attendance->check_in_photo : null,
+            'check_in_lat' => $usesTimes ? $attendance->check_in_lat : null,
+            'check_in_lng' => $usesTimes ? $attendance->check_in_lng : null,
+            'check_in_distance' => $usesTimes ? $attendance->check_in_distance : null,
+            'check_in_accuracy' => $usesTimes ? $attendance->check_in_accuracy : null,
+            'check_in_ip' => $usesTimes ? $attendance->check_in_ip : null,
+            'check_out_photo' => $usesTimes ? $attendance->check_out_photo : null,
+            'check_out_lat' => $usesTimes ? $attendance->check_out_lat : null,
+            'check_out_lng' => $usesTimes ? $attendance->check_out_lng : null,
+            'check_out_distance' => $usesTimes ? $attendance->check_out_distance : null,
+            'check_out_accuracy' => $usesTimes ? $attendance->check_out_accuracy : null,
+            'check_out_ip' => $usesTimes ? $attendance->check_out_ip : null,
         ]);
 
         return $attendance->refresh();

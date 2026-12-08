@@ -100,10 +100,10 @@ class User extends Authenticatable
         $length = mb_strlen($nim);
 
         if ($length <= 4) {
-            return str_repeat('•', $length);
+            return str_repeat('*', $length);
         }
 
-        return mb_substr($nim, 0, 2).str_repeat('•', $length - 4).mb_substr($nim, -2);
+        return mb_substr($nim, 0, 2).str_repeat('*', max(0, $length - 4)).mb_substr($nim, -2);
     }
 
     public function initials(): string

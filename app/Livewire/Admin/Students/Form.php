@@ -5,6 +5,7 @@ namespace App\Livewire\Admin\Students;
 use App\Enums\UserRole;
 use App\Models\InternGroup;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\On;
@@ -203,27 +204,29 @@ class Form extends Component
             $userData['password'] = $validated['password'];
         }
 
-        if ($this->user) {
-            $this->user->update($userData);
-            $user = $this->user;
-        } else {
-            $user = User::query()->create($userData);
-            $user->forceFill(['email_verified_at' => now()])->save();
-        }
+        DB::transaction(function () use ($userData, $group, $validated): void {
+            if ($this->user) {
+                $this->user->update($userData);
+                $user = $this->user;
+            } else {
+                $user = User::query()->create($userData);
+                $user->forceFill(['email_verified_at' => now()])->save();
+            }
 
-        $user->internProfile()->updateOrCreate(
-            ['user_id' => $user->id],
-            [
-                'intern_group_id' => $group->id,
-                'institution' => $validated['institution'],
-                'major' => $validated['major'],
-                'semester' => $validated['semester'],
-                'start_date' => $validated['start_date'],
-                'end_date' => $validated['end_date'],
-                'field_supervisor' => $validated['field_supervisor'] ?: null,
-                'supervisor_phone' => $validated['supervisor_phone'] ?: null,
-            ],
-        );
+            $user->internProfile()->updateOrCreate(
+                ['user_id' => $user->id],
+                [
+                    'intern_group_id' => $group->id,
+                    'institution' => $validated['institution'],
+                    'major' => $validated['major'],
+                    'semester' => $validated['semester'],
+                    'start_date' => $validated['start_date'],
+                    'end_date' => $validated['end_date'],
+                    'field_supervisor' => $validated['field_supervisor'] ?: null,
+                    'supervisor_phone' => $validated['supervisor_phone'] ?: null,
+                ],
+            );
+        });
 
         session()->flash('success', $this->user
             ? 'Data mahasiswa berhasil diperbarui.'

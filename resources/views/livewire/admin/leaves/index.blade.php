@@ -6,7 +6,7 @@
     <div>
         <p class="text-xs font-bold uppercase tracking-[0.2em] text-brand-600">Monitoring</p>
         <h1 class="page-title mt-1">Izin & Sakit</h1>
-        <p class="page-subtitle">Pantau pengajuan ketidakhadiran yang tercatat otomatis pada absensi mahasiswa.</p>
+        <p class="page-subtitle">Pantau pengajuan izin/sakit mahasiswa. Pengajuan langsung tercatat otomatis tanpa persetujuan admin.</p>
     </div>
 
     <div class="card card-body">
@@ -170,6 +170,18 @@
                     @endif
 
                     <p class="text-xs text-slate-400">Dicatat {{ $reviewing->created_at?->translatedFormat('d M Y H:i') }}</p>
+
+                    <div class="flex flex-col-reverse gap-2 border-t border-slate-100 pt-4 sm:flex-row sm:justify-end">
+                        <button type="button" wire:click="closeReview" class="btn-secondary">Tutup</button>
+                        <button
+                            type="button"
+                            wire:click="cancel({{ $reviewing->id }})"
+                            wire:confirm="Batalkan pengajuan izin/sakit ini? Data absensi otomatis yang terkait juga akan disesuaikan."
+                            class="btn-danger"
+                        >
+                            Batalkan Pengajuan
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>

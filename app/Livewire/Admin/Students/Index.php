@@ -163,10 +163,10 @@ class Index extends Component
                     ->orWhere('email', 'like', $search)
                     ->orWhere('nim', 'like', $search));
             })
-            ->when(in_array($this->status, ['active', 'inactive'], true), fn ($q) => $q
+            ->when($this->status === 'active', fn ($q) => $q
+                ->where('is_active', true)
                 ->whereDoesntHave('internProfile', fn ($query) => $query
                     ->whereDate('end_date', '<', today()->toDateString())))
-            ->when($this->status === 'active', fn ($q) => $q->where('is_active', true))
             ->when($this->status === 'inactive', fn ($q) => $q->where('is_active', false))
             ->when($this->status === 'completed', fn ($q) => $q->completedInterns())
             ->latest()

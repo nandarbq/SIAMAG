@@ -29,6 +29,12 @@ class AdminAccounts extends Component
             return;
         }
 
+        if ($admin->is_active && ! $this->hasOtherActiveAdmin($admin->id)) {
+            $this->addError('admin_'.$admin->id, 'Minimal harus ada satu akun administrator aktif.');
+
+            return;
+        }
+
         $admin->update(['is_active' => ! $admin->is_active]);
 
         $this->notice = $admin->is_active
@@ -54,5 +60,14 @@ class AdminAccounts extends Component
             ->whereKey($userId)
             ->where('role', UserRole::Admin)
             ->firstOrFail();
+    }
+
+    private function hasOtherActiveAdmin(int $exceptUserId): bool
+    {
+        return User::query()
+            ->where('role', UserRole::Admin)
+            ->where('is_active', true)
+            ->whereKeyNot($exceptUserId)
+            ->exists();
     }
 }

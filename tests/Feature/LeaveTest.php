@@ -429,7 +429,7 @@ class LeaveTest extends TestCase
             ->assertDontSee('Pengajuan lama yang sudah ditolak.');
     }
 
-    public function test_admin_leave_search_changes_reset_the_type_filter(): void
+    public function test_admin_leave_search_keeps_the_type_filter(): void
     {
         $admin = User::factory()->admin()->create();
 
@@ -437,10 +437,9 @@ class LeaveTest extends TestCase
             ->test(AdminLeaveIndex::class)
             ->set('type', LeaveType::Sakit->value)
             ->set('search', 'Budi')
-            ->assertSet('type', '')
-            ->set('type', LeaveType::Sakit->value)
+            ->assertSet('type', LeaveType::Sakit->value)
             ->set('search', '')
-            ->assertSet('type', '');
+            ->assertSet('type', LeaveType::Sakit->value);
     }
 
     public function test_student_cannot_cancel_past_leave_request(): void

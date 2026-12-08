@@ -5,6 +5,8 @@ namespace App\Livewire\Admin\Leaves;
 use App\Enums\LeaveStatus;
 use App\Enums\LeaveType;
 use App\Models\LeaveRequest;
+use App\Services\AttendanceService;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -33,7 +35,7 @@ class Index extends Component
 
     public function updatedSearch(mixed $value): void
     {
-        $this->type = '';
+        $this->resetPage();
     }
 
     public function openReview(int $leaveId): void
@@ -49,6 +51,32 @@ class Index extends Component
     {
         $this->reset('reviewingId');
         $this->resetValidation();
+    }
+
+    public function cancel(int $leaveId, AttendanceService $attendanceService): void
+    {
+        $leave = LeaveRequest::query()
+            ->where('status', LeaveStatus::Approved->value)
+            ->findOrFail($leaveId);
+
+        if (! $attendanceService->cancelLeave($leave)) {
+            session()->flash('error', 'Pengajuan tidak dapat dibatalkan karena sudah ada absensi masuk pada periode tersebut.');
+
+            return;
+        }
+
+        if ($leave->attachment_path) {
+            Storage::disk('local')->delete($leave->attachment_path);
+        }
+
+        $leave->delete();
+
+        if ($this->reviewingId === $leaveId) {
+            $this->closeReview();
+        }
+
+        $this->resetPage();
+        session()->flash('success', 'Pengajuan izin/sakit berhasil dibatalkan oleh admin.');
     }
 
     public function render()

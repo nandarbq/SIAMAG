@@ -147,13 +147,13 @@ class StudentsTest extends TestCase
         $this->actingAs($admin)
             ->get(route('admin.students'))
             ->assertOk()
-            ->assertSee('20••••01')
+            ->assertSee('20****01')
             ->assertDontSee('NIM 20260001');
 
         $this->actingAs($admin)
             ->get(route('admin.students.show', $student))
             ->assertOk()
-            ->assertSee('20••••01')
+            ->assertSee('20****01')
             ->assertDontSee('NIM 20260001');
     }
 
@@ -196,7 +196,7 @@ class StudentsTest extends TestCase
                 && $students->first()->is($ongoing));
     }
 
-    public function test_inactive_filter_excludes_completed_students(): void
+    public function test_inactive_filter_includes_completed_inactive_students(): void
     {
         $this->travelTo(Carbon::parse('2026-11-23 10:00:00', 'Asia/Jakarta'));
 
@@ -217,8 +217,9 @@ class StudentsTest extends TestCase
         Livewire::actingAs($admin)
             ->test(StudentIndex::class)
             ->set('status', 'inactive')
-            ->assertViewHas('students', fn ($students) => $students->total() === 1
-                && $students->first()->is($ongoing));
+            ->assertViewHas('students', fn ($students) => $students->total() === 2
+                && $students->pluck('id')->contains($finished->id)
+                && $students->pluck('id')->contains($ongoing->id));
     }
 
     public function test_completed_student_detail_shows_selesai_badge(): void

@@ -33,8 +33,7 @@ class Index extends Component
 
     public function updatedSearch(mixed $value): void
     {
-        $this->dateFrom = '';
-        $this->dateTo = '';
+        $this->resetPage();
     }
 
     public function openDetail(int $logbookId): void

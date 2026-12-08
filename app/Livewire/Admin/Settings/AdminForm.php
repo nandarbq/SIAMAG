@@ -44,6 +44,12 @@ class AdminForm extends Component
             return null;
         }
 
+        if ($this->admin && $this->admin->is_active && ! (bool) $validated['is_active'] && ! $this->hasOtherActiveAdmin($this->admin->id)) {
+            $this->addError('is_active', 'Minimal harus ada satu akun administrator aktif.');
+
+            return null;
+        }
+
         $data = [
             'name' => $validated['name'],
             'email' => $validated['email'],
@@ -107,5 +113,14 @@ class AdminForm extends Component
             'password.required' => 'Password wajib diisi.',
             'password.min' => 'Password minimal 8 karakter.',
         ];
+    }
+
+    private function hasOtherActiveAdmin(int $exceptUserId): bool
+    {
+        return User::query()
+            ->where('role', UserRole::Admin)
+            ->where('is_active', true)
+            ->whereKeyNot($exceptUserId)
+            ->exists();
     }
 }

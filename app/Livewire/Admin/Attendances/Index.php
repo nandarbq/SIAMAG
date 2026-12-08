@@ -53,8 +53,7 @@ class Index extends Component
 
     public function updatedSearch(mixed $value): void
     {
-        $this->status = '';
-        $this->date = now()->toDateString();
+        $this->resetPage();
     }
 
     public function openCorrect(int $attendanceId): void

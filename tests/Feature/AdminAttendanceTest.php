@@ -321,7 +321,7 @@ class AdminAttendanceTest extends TestCase
         $this->assertSame(AttendanceStatus::Izin, $attendance->fresh()->status);
     }
 
-    public function test_search_changes_reset_the_date_and_status_filters(): void
+    public function test_search_keeps_the_date_and_status_filters(): void
     {
         $admin = User::factory()->admin()->create();
 
@@ -330,13 +330,11 @@ class AdminAttendanceTest extends TestCase
             ->set('date', '2026-11-08')
             ->set('status', AttendanceStatus::Hadir->value)
             ->set('search', 'Budi')
-            ->assertSet('date', '2026-11-09')
-            ->assertSet('status', '')
-            ->set('date', '2026-11-08')
-            ->set('status', AttendanceStatus::Hadir->value)
+            ->assertSet('date', '2026-11-08')
+            ->assertSet('status', AttendanceStatus::Hadir->value)
             ->set('search', '')
-            ->assertSet('date', '2026-11-09')
-            ->assertSet('status', '');
+            ->assertSet('date', '2026-11-08')
+            ->assertSet('status', AttendanceStatus::Hadir->value);
     }
 
     public function test_admin_can_filter_attendance_by_date(): void

@@ -74,6 +74,7 @@ class Dashboard extends Component
                 ->get(),
             'recentLogbooks' => Logbook::query()
                 ->with('user')
+                ->whereIn('user_id', $studentIds)
                 ->latest('date')
                 ->latest()
                 ->limit(5)
