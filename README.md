@@ -77,7 +77,7 @@ Akun yang dinonaktifkan admin tidak dapat login atau mengakses halaman aplikasi.
 | Build tool | Vite 8 |
 | Database | MariaDB/MySQL; SQLite didukung untuk pengembangan dan pengujian |
 | Grafik | Chart.js 4 |
-| Export | barryvdh/laravel-dompdf, phpoffice/phpspreadsheet (melalui maatwebsite/excel), phpoffice/phpword |
+| Export | barryvdh/laravel-dompdf, phpoffice/phpspreadsheet (digunakan langsung), phpoffice/phpword |
 | Pengolahan gambar | Intervention Image 4 |
 | Testing | PHPUnit 12 |
 | Format kode | Laravel Pint |
